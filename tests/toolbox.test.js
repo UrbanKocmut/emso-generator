@@ -84,9 +84,10 @@ async function run() {
     assert.match(uiScript, /addEventListener\("touchstart"/);
     assert.match(uiScript, /addEventListener\("touchmove"/);
     assert.match(uiScript, /addEventListener\("touchend"/);
-    assert.match(uiScript, /window\.innerHeight <= 500/);
-    assert.match(uiScript, /targetPanel\.style\.top = gesture\.scrollY \+ "px"/);
-    assert.match(uiScript, /scrollToTopInstantly\(\)/);
+    // The browser suite verifies preview geometry, scroll reset and frame continuity.
+    assert.match(indexHtml, /class="feature-reel"/);
+    assert.match(indexHtml, /aria-controls="quick-switch"/);
+    assert.match(toolboxCss, /max-height: 500px/);
     assert.match(uiScript, /function initMobileInfoRail\(\)/);
     assert.match(uiScript, /window\.innerWidth <= 640 && window\.innerWidth <= window\.innerHeight/);
     assert.match(uiScript, /document\.body\.classList\.toggle\("is-mobile-info-open"/);

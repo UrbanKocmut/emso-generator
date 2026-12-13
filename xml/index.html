@@ -21,6 +21,7 @@
     <link rel="manifest" href="../manifest.webmanifest">
     <link rel="icon" href="../assets/icons/favicon.png" type="image/png" sizes="64x64">
     <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+    <link rel="preload" href="../fonts/Nunito-Variable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="../assets/v3/toolbox.css">
     <script defer src="../assets/js/app-root.js"></script>
     <script defer src="../assets/js/motion-controls.js"></script>
@@ -41,6 +42,7 @@
         <img class="brand-mark" src="../assets/igralnica/mark.png" width="64" height="64" alt="">
         <span>Delavnica</span>
     </a>
+    <button id="mobile-info-hint" hidden class="mobile-info-hint" type="button" aria-label="O Delavnici" aria-controls="mobile-info-rail" aria-expanded="false">i</button>
     <button class="league-button" type="button" aria-label="Lestvica orodij" aria-haspopup="dialog" hidden>
         <img src="../assets/igralnica/cup.webp" width="28" height="28" alt=""><span>Lestvica</span>
     </button>
@@ -52,7 +54,6 @@
         </svg>
     </button>
     <div class="masthead-meta">
-        <button id="mobile-info-hint" hidden class="mobile-info-hint" type="button" aria-label="O Delavnici" aria-controls="mobile-info-rail" aria-expanded="false">i</button>
         <button id="pwa-header-action" class="button pwa-action pwa-header-action" type="button" data-pwa-action data-pwa-install-label="Namesti" data-pwa-update-label="Posodobi" hidden>Namesti</button>
         <button id="install-help-button" class="install-help-button" type="button" popovertarget="install-guide">Namesti</button>
     </div>
@@ -85,13 +86,61 @@
         </div>
         <nav class="tool-nav" aria-label="Delavnica">
             <a class="tool-nav-link mobile-home-link" href=".././" data-route="overview" aria-label="Začetna stran">
+                <svg class="home-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.8 21 10v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z"/></svg>
                 <img class="nav-art" src="../assets/igralnica/mark.png" width="42" height="42" alt=""><span class="nav-label"><strong>Orodja</strong></span>
             </a>
-        <a class="tool-nav-link" href="../emso/" data-route="emso" aria-label="Generator EMŠO"><img class="nav-art" src="../assets/igralnica/emso.webp" width="42" height="42" alt=""><span class="nav-label"><strong>EMŠO</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../davcna-stevilka/" data-route="vat" aria-label="Generator SI DDV"><img class="nav-art" src="../assets/igralnica/vat.webp" width="42" height="42" alt=""><span class="nav-label"><strong>SI DDV</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../jwt/" data-route="jwt" aria-label="Preverjanje JWT"><img class="nav-art" src="../assets/igralnica/jwt.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JWT</strong><small>Preverjanje</small></span></a><a class="tool-nav-link" href="../json/" data-route="json" aria-label="Formatiranje JSON"><img class="nav-art" src="../assets/igralnica/json.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JSON</strong><small>Formatiranje</small></span></a><a class="tool-nav-link" href="../sparkasse-csv-qif/" data-route="qif" aria-label="Sparkasse CSV v QIF"><img class="nav-art" src="../assets/igralnica/qif.webp" width="42" height="42" alt=""><span class="nav-label"><strong>CSV/QIF</strong><small>Pretvornik Sparkasse</small></span></a><a class="tool-nav-link" href="../pdf/" data-route="pdf" aria-label="Združevanje PDF-jev"><img class="nav-art" src="../assets/igralnica/pdf.webp" width="42" height="42" alt=""><span class="nav-label"><strong>PDF</strong><small>Združevanje</small></span></a><a class="tool-nav-link" href="../xml/" data-route="xml" aria-label="Formatiranje XML" aria-current="page"><img class="nav-art" src="../assets/igralnica/xml.webp" width="42" height="42" alt=""><span class="nav-label"><strong>XML</strong><small>Formatiranje</small></span></a><a class="tool-nav-link" href="../jwt-generator/" data-route="jwt-generator" aria-label="Generator JWT"><img class="nav-art" src="../assets/igralnica/jwt-generator.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JWT+</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../image-resizer/" data-route="image-resizer" aria-label="Sprememba velikosti slik"><img class="nav-art" src="../assets/igralnica/image-resizer.webp" width="42" height="42" alt=""><span class="nav-label"><strong>Slike</strong><small>Sprememba velikosti</small></span></a></nav>
+        <div class="tool-strip"><a class="tool-nav-link" href="../emso/" data-route="emso" aria-label="Generator EMŠO"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/emso.webp" width="42" height="42" alt=""><span class="nav-label"><strong>EMŠO</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../davcna-stevilka/" data-route="vat" aria-label="Generator SI DDV"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/vat.webp" width="42" height="42" alt=""><span class="nav-label"><strong>SI DDV</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../jwt/" data-route="jwt" aria-label="Preverjanje JWT"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/jwt.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JWT</strong><small>Preverjanje</small></span></a><a class="tool-nav-link" href="../json/" data-route="json" aria-label="Formatiranje JSON"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/json.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JSON</strong><small>Formatiranje</small></span></a><a class="tool-nav-link" href="../sparkasse-csv-qif/" data-route="qif" aria-label="Sparkasse CSV v QIF"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/qif.webp" width="42" height="42" alt=""><span class="nav-label"><strong>CSV/QIF</strong><small>Pretvornik Sparkasse</small></span></a><a class="tool-nav-link" href="../pdf/" data-route="pdf" aria-label="Združevanje PDF-jev"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/pdf.webp" width="42" height="42" alt=""><span class="nav-label"><strong>PDF</strong><small>Združevanje</small></span></a><a class="tool-nav-link" href="../xml/" data-route="xml" aria-label="Formatiranje XML" aria-current="page"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/xml.webp" width="42" height="42" alt=""><span class="nav-label"><strong>XML</strong><small>Formatiranje</small></span></a><a class="tool-nav-link" href="../jwt-generator/" data-route="jwt-generator" aria-label="Generator JWT"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/jwt-generator.webp" width="42" height="42" alt=""><span class="nav-label"><strong>JWT+</strong><small>Generator</small></span></a><a class="tool-nav-link" href="../image-resizer/" data-route="image-resizer" aria-label="Sprememba velikosti slik"><i class="dock-light" aria-hidden="true"></i><img class="nav-art" src="../assets/igralnica/image-resizer.webp" width="42" height="42" alt=""><span class="nav-label"><strong>Slike</strong><small>Sprememba velikosti</small></span></a></div></nav>
+        <button type="button" class="open-switch" aria-haspopup="dialog" aria-controls="quick-switch" aria-label="Vsa orodja" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        </button>
     </aside>
 
     <main id="main-content" class="main-content" tabindex="-1">
         <section class="tool-panel overview-panel" data-panel="overview" aria-labelledby="overview-title" hidden>
+            <div class="spotlight" role="region" aria-label="Izpostavljena orodja">
+        <div class="feature-reel"><a class="feature" href="../emso/" data-route="emso">
+            <span class="feature-copy">
+                <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 1C11 9 12 11 20 12C12 13 11 15 10 23C9 15 8 13 0 12C8 11 9 9 10 1ZM20 0L21 4L25 5L21 6L20 10L19 6L15 5L19 4Z"/></svg>V ospredju</small>
+                <strong>EMŠO</strong><span>Generator testnih številk</span>
+                <b>Odpri <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></b>
+            </span>
+            <span class="stage" aria-hidden="true">
+    <i class="horizon"></i><i class="platform"></i><i class="halo"></i>
+    <i class="quasar"></i><i class="quasar"></i><i class="quasar"></i>
+</span><img class="feature-art" src="../assets/igralnica/emso.webp" width="220" height="220" alt="">
+        </a><a class="feature" href="../pdf/" data-route="pdf">
+            <span class="feature-copy">
+                <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 1C11 9 12 11 20 12C12 13 11 15 10 23C9 15 8 13 0 12C8 11 9 9 10 1ZM20 0L21 4L25 5L21 6L20 10L19 6L15 5L19 4Z"/></svg>V ospredju</small>
+                <strong>PDF</strong><span>Združi strani PDF</span>
+                <b>Odpri <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></b>
+            </span>
+            <span class="stage" aria-hidden="true">
+    <i class="horizon"></i><i class="platform"></i><i class="halo"></i>
+    <i class="quasar"></i><i class="quasar"></i><i class="quasar"></i>
+</span><img class="feature-art" src="../assets/igralnica/pdf.webp" width="220" height="220" alt="">
+        </a><a class="feature" href="../image-resizer/" data-route="image-resizer">
+            <span class="feature-copy">
+                <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 1C11 9 12 11 20 12C12 13 11 15 10 23C9 15 8 13 0 12C8 11 9 9 10 1ZM20 0L21 4L25 5L21 6L20 10L19 6L15 5L19 4Z"/></svg>V ospredju</small>
+                <strong>Slike</strong><span>Prilagodi velikost slik</span>
+                <b>Odpri <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></b>
+            </span>
+            <span class="stage" aria-hidden="true">
+    <i class="horizon"></i><i class="platform"></i><i class="halo"></i>
+    <i class="quasar"></i><i class="quasar"></i><i class="quasar"></i>
+</span><img class="feature-art" src="../assets/igralnica/image-resizer.webp" width="220" height="220" alt="">
+        </a><a class="feature" href="../jwt-generator/" data-route="jwt-generator">
+            <span class="feature-copy">
+                <small><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 1C11 9 12 11 20 12C12 13 11 15 10 23C9 15 8 13 0 12C8 11 9 9 10 1ZM20 0L21 4L25 5L21 6L20 10L19 6L15 5L19 4Z"/></svg>V ospredju</small>
+                <strong>JWT+</strong><span>Ustvari in podpiši žeton</span>
+                <b>Odpri <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></b>
+            </span>
+            <span class="stage" aria-hidden="true">
+    <i class="horizon"></i><i class="platform"></i><i class="halo"></i>
+    <i class="quasar"></i><i class="quasar"></i><i class="quasar"></i>
+</span><img class="feature-art" src="../assets/igralnica/jwt-generator.webp" width="220" height="220" alt="">
+        </a></div>
+        <div class="feature-dots" role="group" aria-label="Izberi izpostavljeno orodje"><button type="button" aria-pressed="true" aria-label="Prikaži EMŠO"></button><button type="button" aria-pressed="false" aria-label="Prikaži PDF"></button><button type="button" aria-pressed="false" aria-label="Prikaži Slike"></button><button type="button" aria-pressed="false" aria-label="Prikaži JWT+"></button></div>
+    </div>
             <div class="launcher-head">
                 <h1 id="overview-title">Izberi orodje<svg viewBox="0 0 54 48" width="54" height="48" aria-hidden="true">
                     <path d="M20 6Q22 25 39 28Q22 31 20 48Q17 31 1 28Q17 25 20 6Z"/>
@@ -813,6 +862,14 @@
         </section>
     </main>
 </div>
+
+<dialog id="quick-switch" aria-labelledby="quick-title">
+        <div class="switch-grip">
+            <h2 id="quick-title">Vsa orodja</h2>
+            <button type="button" class="guide-close" aria-label="Zapri izbiro orodij" autofocus>×</button>
+        </div>
+        <div class="switch-grid"><a data-route="emso" href="../emso/" aria-label="Generator EMŠO"><img class="switch-art" src="../assets/igralnica/emso.webp" width="84" height="84" alt=""><strong>EMŠO</strong></a><a data-route="vat" href="../davcna-stevilka/" aria-label="Generator SI DDV"><img class="switch-art" src="../assets/igralnica/vat.webp" width="84" height="84" alt=""><strong>SI DDV</strong></a><a data-route="jwt" href="../jwt/" aria-label="Preverjanje JWT"><img class="switch-art" src="../assets/igralnica/jwt.webp" width="84" height="84" alt=""><strong>JWT</strong></a><a data-route="json" href="../json/" aria-label="Formatiranje JSON"><img class="switch-art" src="../assets/igralnica/json.webp" width="84" height="84" alt=""><strong>JSON</strong></a><a data-route="qif" href="../sparkasse-csv-qif/" aria-label="Sparkasse CSV v QIF"><img class="switch-art" src="../assets/igralnica/qif.webp" width="84" height="84" alt=""><strong>CSV/QIF</strong></a><a data-route="pdf" href="../pdf/" aria-label="Združevanje PDF-jev"><img class="switch-art" src="../assets/igralnica/pdf.webp" width="84" height="84" alt=""><strong>PDF</strong></a><a data-route="xml" href="../xml/" aria-label="Formatiranje XML" aria-current="page"><img class="switch-art" src="../assets/igralnica/xml.webp" width="84" height="84" alt=""><strong>XML</strong></a><a data-route="jwt-generator" href="../jwt-generator/" aria-label="Generator JWT"><img class="switch-art" src="../assets/igralnica/jwt-generator.webp" width="84" height="84" alt=""><strong>JWT+</strong></a><a data-route="image-resizer" href="../image-resizer/" aria-label="Sprememba velikosti slik"><img class="switch-art" src="../assets/igralnica/image-resizer.webp" width="84" height="84" alt=""><strong>Slike</strong></a></div>
+    </dialog>
 
 <aside id="mobile-info-rail" class="mobile-info-rail" aria-label="Informacije o Delavnici" aria-hidden="true" inert>
     <button id="mobile-info-close" class="mobile-info-close" type="button" aria-label="Zapri informacije">×</button>

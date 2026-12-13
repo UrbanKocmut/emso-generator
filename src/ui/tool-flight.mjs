@@ -10,12 +10,14 @@ function visibleSquare(image) {
 export function initToolFlights() {
     if (!Element.prototype.animate) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const compact = matchMedia('(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
     let candidate;
     let frame;
     let active;
 
     function enabled() {
-        return !reduced.matches && document.documentElement.dataset.motion !== 'paused' && !document.hidden;
+        // The mobile stage has its own transition. A second flying copy would double the artwork.
+        return !compact.matches && !reduced.matches && document.documentElement.dataset.motion !== 'paused' && !document.hidden;
     }
     function clearFlight() {
         cancelAnimationFrame(frame);

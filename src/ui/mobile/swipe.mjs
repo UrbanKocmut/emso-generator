@@ -1,275 +1,161 @@
 import { byId } from '../shared.mjs';
-import { currentRoute, renderRoute, navigate, ROUTE_SEQUENCE } from '../router.mjs';
+import { currentRoute, navigate, ROUTE_SEQUENCE } from '../router.mjs';
+
+const compact = matchMedia('(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const transform = x => 'translate3d(' + x + 'px,0,0)';
+
 export function initSwipeNavigation() {
-    const surface = byId("main-content");
-    let gesture = null;
-    let settleTimer = 0;
-    let settleFrame = 0;
+    const surface = byId('main-content');
+    const header = document.querySelector('.masthead');
+    const shell = surface.closest('.app-shell');
+    const panels = new Map([...surface.querySelectorAll('[data-panel]')].map(panel => [panel.dataset.panel, panel]));
+    let gesture;
 
-    function panelForRoute(route) {
-        return surface.querySelector('[data-panel="' + route + '"]');
+    function clear(panel, selected) {
+        if (!panel) return;
+        panel.hidden = panel.dataset.panel !== selected;
+        panel.classList.remove('is-swipe-active', 'is-swipe-target');
+        for (const prop of ['transform', 'top', 'left', 'width', '--export-y']) panel.style.removeProperty(prop);
+        panel.removeAttribute('aria-hidden');
+        panel.inert = false;
     }
 
-    function matchingTouch(touches, identifier) {
-        return Array.from(touches).find(function (touch) {
-            return touch.identifier === identifier;
-        });
-    }
-
-    function isSwipeViewport() {
-        return window.innerWidth <= 860 || (
-            window.innerWidth > window.innerHeight &&
-            window.innerHeight <= 500
-        );
-    }
-
-    function clearPanelState(panel) {
-        if (!panel) {
-            return;
-        }
-        panel.classList.remove("is-swipe-active", "is-swipe-target");
-        panel.style.removeProperty("transform");
-        panel.style.removeProperty("top");
-        panel.removeAttribute("aria-hidden");
-        panel.hidden = panel.dataset.panel !== currentRoute();
-    }
-
-    function scrollToTopInstantly() {
-        const root = document.documentElement;
-        root.classList.add("is-route-scroll-resetting");
-        void root.offsetWidth;
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-        window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-                root.classList.remove("is-route-scroll-resetting");
-            });
-        });
-    }
-
-    function resetGesture() {
-        window.clearTimeout(settleTimer);
-        window.cancelAnimationFrame(settleFrame);
-        if (gesture) {
-            clearPanelState(gesture.activePanel);
-            clearPanelState(gesture.targetPanel);
-        }
-        surface.classList.remove("is-swiping", "is-swipe-settling");
+    function reset(selected = currentRoute()) {
+        const previous = gesture;
         gesture = null;
+        if (!previous) return;
+        for (const animation of previous.animations) animation.cancel();
+        surface.classList.remove('is-swiping', 'is-swipe-settling');
+        clear(previous.active, selected);
+        clear(previous.target, selected);
     }
 
-    function finishGesture(activeGesture) {
-        if (gesture !== activeGesture) {
-            return;
-        }
-        const destination = activeGesture.commit && currentRoute() === activeGesture.route
-            ? activeGesture.targetRoute : "";
-        resetGesture();
-        if (destination) {
-            navigate(destination);
-            scrollToTopInstantly();
-        }
+    function finish(g) {
+        if (gesture !== g) return;
+        const commit = g.commit && g.route === currentRoute();
+        // Promote the actual preview in a single paint. Never hide, reinsert or
+        // reset the scroll position of the incoming panel between frames.
+        reset(commit ? g.next : currentRoute());
+        if (commit) navigate(g.next, { swipe: true });
     }
 
-    function prepareTarget(direction) {
-        if (!gesture || gesture.direction === direction) {
-            return;
-        }
-
-        if (gesture.targetPanel) {
-            clearPanelState(gesture.targetPanel);
-            gesture.targetPanel.hidden = true;
-        }
-
-        gesture.direction = direction;
-        gesture.targetPanel = null;
-        gesture.targetRoute = "";
-
-        const routeIndex = ROUTE_SEQUENCE.indexOf(gesture.route);
-        const targetRoute = ROUTE_SEQUENCE[routeIndex + direction];
-        if (!targetRoute) {
-            return;
-        }
-
-        const targetPanel = panelForRoute(targetRoute);
-        if (!targetPanel) {
-            return;
-        }
-
-        targetPanel.hidden = false;
-        targetPanel.classList.add("is-swipe-target");
-        targetPanel.setAttribute("aria-hidden", "true");
-        targetPanel.style.top = gesture.scrollY + "px";
-        targetPanel.style.transform = "translate3d(" + (direction * gesture.width) + "px, 0, 0)";
-        gesture.targetPanel = targetPanel;
-        gesture.targetRoute = targetRoute;
+    function prepare(g, direction) {
+        if (g.direction === direction) return;
+        clear(g.target, g.route);
+        g.direction = direction;
+        g.next = ROUTE_SEQUENCE[ROUTE_SEQUENCE.indexOf(g.route) + direction];
+        g.target = panels.get(g.next);
+        // The rail takes space on tool screens only. Measure the distance
+        // between the two adjoining edges, including when leaving Home.
+        const lane = g.next === 'overview' ? 0 : g.lane;
+        g.travel = g.width - (direction > 0 ? lane : g.sourceLane);
+        if (!g.target) return;
+        // The target always previews its final position below the sticky bar,
+        // even if the current form has been scrolled several screens down.
+        const panel = g.target;
+        panel.inert = true;
+        panel.setAttribute('aria-hidden', 'true');
+        panel.classList.add('is-swipe-target');
+        panel.style.left = g.left + lane + 'px';
+        panel.style.width = g.width - lane + 'px';
+        panel.style.top = g.top + 'px';
+        if (g.next === 'pdf') panel.style.setProperty('--export-y', g.top + 'px');
+        panel.hidden = false;
     }
 
-    function settleGesture(commit) {
-        if (!gesture || !gesture.dragging) {
-            resetGesture();
-            return;
+    function settle(g, accept) {
+        if (!g.dragging) return reset();
+        g.commit = Boolean(accept && g.target);
+        g.settling = true;
+        surface.classList.replace('is-swiping', 'is-swipe-settling');
+        if (reduced.matches || document.documentElement.dataset.motion === 'paused' || !g.active.animate) return finish(g);
+        const destination = g.commit ? -g.direction * g.travel : 0;
+        const duration = Math.min(245, 112 + Math.abs(destination - g.offset) / g.travel * 154);
+        function glide(panel, x) {
+            if (!panel) return;
+            g.animations.push(panel.animate([
+                { transform: panel.style.transform }, { transform: transform(x) }
+            ], { id: 'tool-glide', duration, easing: 'cubic-bezier(.16,.76,.22,1)', fill: 'both' }));
         }
-
-        const activeGesture = gesture;
-        const shouldCommit = Boolean(commit && activeGesture.targetPanel && activeGesture.targetRoute);
-        activeGesture.settling = true;
-        activeGesture.commit = shouldCommit;
-        surface.classList.remove("is-swiping");
-        surface.classList.add("is-swipe-settling");
-        void surface.offsetWidth;
-
-        settleFrame = window.requestAnimationFrame(function () {
-            if (gesture !== activeGesture) {
-                return;
-            }
-            activeGesture.activePanel.style.transform = shouldCommit
-                ? "translate3d(" + (-activeGesture.direction * activeGesture.width) + "px, 0, 0)"
-                : "translate3d(0, 0, 0)";
-            if (activeGesture.targetPanel) {
-                activeGesture.targetPanel.style.transform = shouldCommit
-                    ? "translate3d(0, 0, 0)"
-                    : "translate3d(" + (activeGesture.direction * activeGesture.width) + "px, 0, 0)";
-            }
-        });
-
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-            document.documentElement.dataset.motion === "paused";
-        settleTimer = window.setTimeout(function () {
-            finishGesture(activeGesture);
-        }, reducedMotion ? 20 : 285);
+        glide(g.active, destination);
+        glide(g.target, destination + g.direction * g.travel);
+        g.animations[0].onfinish = () => finish(g);
     }
 
-    surface.addEventListener("touchstart", function (event) {
-        // Complete the accepted navigation before interpreting a new touch.
-        // Cancelling its timer here would send the user back to the old tool.
-        if (gesture && gesture.settling) {
-            finishGesture(gesture);
-        } else {
-            resetGesture();
-        }
-        // Leave text selection, editor scrolling and magnified page panning to the browser.
-        if (!isSwipeViewport() || event.touches.length !== 1 ||
-            window.visualViewport?.scale > 1 ||
-            event.target.closest("input, textarea, select, [contenteditable], pre, .code-block")) {
-            return;
-        }
-
+    surface.addEventListener('touchstart', event => {
+        if (gesture?.settling) finish(gesture);
+        else reset();
+        // Native controls, the feature reel and a zoomed page own their gestures.
+        if (!compact.matches || event.touches.length !== 1 || window.visualViewport?.scale > 1 ||
+            event.target.closest('input,textarea,select,[contenteditable],pre,.code-block,.feature-reel')) return;
         const route = currentRoute();
-        const activePanel = panelForRoute(route);
-        if (!activePanel) {
-            return;
-        }
-
         const touch = event.touches[0];
         gesture = {
-            identifier: touch.identifier,
-            route,
-            activePanel,
-            targetPanel: null,
-            targetRoute: "",
-            direction: 0,
-            dragging: false,
-            x: touch.clientX,
-            y: touch.clientY,
-            lastX: touch.clientX,
-            lastTime: event.timeStamp,
-            velocity: 0,
-            scrollY: window.scrollY,
-            width: Math.max(1, surface.clientWidth)
+            route, active: panels.get(route), animations: [],
+            id: touch.identifier, x: touch.clientX, y: touch.clientY,
+            lastX: touch.clientX, time: event.timeStamp
         };
     }, { passive: true });
 
-    surface.addEventListener("touchmove", function (event) {
-        if (!gesture || gesture.settling) {
-            return;
-        }
-
-        const touch = matchingTouch(event.touches, gesture.identifier);
-        if (!touch) {
-            return;
-        }
-
-        const horizontalDistance = touch.clientX - gesture.x;
-        const verticalDistance = touch.clientY - gesture.y;
-        if (!gesture.dragging) {
-            if (Math.max(Math.abs(horizontalDistance), Math.abs(verticalDistance)) < 9) {
-                return;
-            }
-            if (Math.abs(horizontalDistance) <= Math.abs(verticalDistance) * 1.08) {
+    surface.addEventListener('touchmove', event => {
+        const g = gesture;
+        if (!g || g.settling) return;
+        const point = event.touches[0];
+        if (event.touches.length !== 1 || point.identifier !== g.id) return reset();
+        const dx = point.clientX - g.x;
+        const dy = point.clientY - g.y;
+        if (!g.dragging) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+            if (Math.abs(dx) <= Math.abs(dy) * 1.15 || !event.cancelable) {
                 gesture = null;
                 return;
             }
-            gesture.dragging = true;
-            gesture.activePanel.classList.add("is-swipe-active");
-            surface.classList.add("is-swiping");
+            const rect = shell.getBoundingClientRect();
+            g.top = header.getBoundingClientRect().bottom;
+            g.left = rect.left;
+            g.width = Math.max(1, rect.width);
+            g.lane = parseFloat(getComputedStyle(shell).getPropertyValue('--landscape-lane')) || 0;
+            g.sourceLane = g.active.getBoundingClientRect().left - rect.left;
+            g.dragging = true;
+            if (g.route === 'pdf') g.active.style.setProperty('--export-y', g.active.getBoundingClientRect().top + 'px');
+            g.active.classList.add('is-swipe-active');
+            surface.classList.add('is-swiping');
+            window.dispatchEvent(new Event('delavnica:dragstart'));
         }
-
-        event.preventDefault();
-        const direction = horizontalDistance < 0 ? 1 : -1;
-        prepareTarget(direction);
-
-        const elapsed = Math.max(1, event.timeStamp - gesture.lastTime);
-        gesture.velocity = (touch.clientX - gesture.lastX) / elapsed;
-        gesture.lastX = touch.clientX;
-        gesture.lastTime = event.timeStamp;
-
-        let translated = Math.max(-gesture.width, Math.min(gesture.width, horizontalDistance));
-        if (!gesture.targetPanel) {
-            translated *= .18;
-        }
-        gesture.activePanel.style.transform = "translate3d(" + translated + "px, 0, 0)";
-        if (gesture.targetPanel) {
-            gesture.targetPanel.style.transform = "translate3d(" +
-                (translated + gesture.direction * gesture.width) + "px, 0, 0)";
-        }
+        if (event.cancelable) event.preventDefault();
+        prepare(g, dx < 0 ? 1 : -1);
+        g.velocity = (point.clientX - g.lastX) / Math.max(1, event.timeStamp - g.time);
+        g.lastX = point.clientX;
+        g.time = event.timeStamp;
+        g.offset = Math.max(-g.travel, Math.min(g.travel, dx)) * (g.target ? 1 : .16);
+        g.active.style.transform = transform(g.offset);
+        if (g.target) g.target.style.transform = transform(g.offset + g.direction * g.travel);
     }, { passive: false });
 
-    surface.addEventListener("touchend", function (event) {
-        if (!gesture || gesture.settling) {
-            return;
-        }
-
-        const touch = matchingTouch(event.changedTouches, gesture.identifier);
-        if (!touch) {
-            return;
-        }
-
-        if (!gesture.dragging) {
-            resetGesture();
-            return;
-        }
-
-        event.preventDefault();
-        const horizontalDistance = touch.clientX - gesture.x;
-        const minimumDistance = Math.min(110, Math.max(58, gesture.width * .18));
-        const fastSwipe = Math.abs(gesture.velocity) > .42 && Math.abs(horizontalDistance) > 28;
-        settleGesture(
-            Boolean(gesture.targetPanel) &&
-            (Math.abs(horizontalDistance) >= minimumDistance || fastSwipe)
-        );
+    surface.addEventListener('touchend', event => {
+        const g = gesture;
+        if (!g || g.settling) return;
+        if (!g.dragging) { gesture = null; return; }
+        const touch = Array.from(event.changedTouches).find(point => point.identifier === g.id);
+        if (!touch) return;
+        if (event.cancelable) event.preventDefault();
+        const distance = (g.x - touch.clientX) * g.direction;
+        const flick = distance > 28 && event.timeStamp - g.time < 100 && -g.direction * g.velocity > .42;
+        settle(g, flick || distance >= Math.min(110, Math.max(58, g.width * .2)));
     }, { passive: false });
-
-    surface.addEventListener("touchcancel", function () {
-        if (gesture && gesture.settling) {
-            return;
-        }
-        if (gesture && gesture.dragging) {
-            settleGesture(false);
-        } else {
-            resetGesture();
-        }
+    surface.addEventListener('touchcancel', () => {
+        if (gesture && !gesture.settling) settle(gesture, false);
     }, { passive: true });
 
-    window.addEventListener("delavnica:routechange", function () {
-        if (gesture && gesture.route !== currentRoute()) {
-            resetGesture();
-        }
-    });
-    window.addEventListener("resize", function () {
-        if (gesture && gesture.settling) {
-            finishGesture(gesture);
-        } else {
-            resetGesture();
-        }
-    });
+    // A dock tap, browser history or a rotation supersedes the pending swipe.
+    window.addEventListener('delavnica:willnavigate', event => reset(event.detail.route));
+    function interrupt() {
+        if (gesture?.settling) finish(gesture);
+        else reset();
+    }
+    window.addEventListener('resize', interrupt);
+    window.addEventListener('pagehide', interrupt);
+    window.addEventListener('delavnica:motionchange', interrupt);
+    document.addEventListener('visibilitychange', interrupt);
 }

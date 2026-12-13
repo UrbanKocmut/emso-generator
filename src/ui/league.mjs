@@ -120,14 +120,19 @@ export function initLeague() {
         link.addEventListener('auxclick', event => {
             if (event.button === 1) point(link.dataset.route, 'clicks');
         });
+        // Stage the next promotion only after leaving the workspace. Its copy
+        // and image must already match when a swipe exposes this panel again.
+        rotate();
         panels.set(tool.id, rotate);
     }
     function visit(id) {
         if (dialog.open) dialog.close();
         if (!panels.has(id)) return;
         point(id, 'views');
-        panels.get(id)();
     }
     visit(currentRoute());
-    window.addEventListener('delavnica:routechange', event => visit(event.detail.route));
+    window.addEventListener('delavnica:routechange', ({ detail }) => {
+        panels.get(detail.previous)?.();
+        visit(detail.route);
+    });
 }

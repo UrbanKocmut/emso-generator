@@ -26,7 +26,7 @@ for (const [width, height] of sizes) {
                 await expect(tiles).toHaveCount(tools.length);
                 // Use layout positions while entrance transforms move the painted tiles.
                 const columns = await tiles.evaluateAll(elements => new Set(elements.map(tile => tile.offsetLeft)).size);
-                if (width <= 500) expect(columns).toBe(2);
+                if (width <= 500) expect(columns).toBe(3);
                 if (width >= 1280) expect(columns).toBe(3);
             }
         }

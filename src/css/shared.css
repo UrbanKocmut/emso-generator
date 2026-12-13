@@ -142,10 +142,9 @@ a {
     display: none;
 }
 
-/* During a swipe the visible panel can change before the active route settles. */
+/* Keep the slot painted until navigation commits, even on a cancelled drag. */
 body:has(.main-content.is-swiping) .mobile-info-hint,
 body:has(.main-content.is-swipe-settling) .mobile-info-hint {
-    opacity: 0;
     pointer-events: none;
 }
 

@@ -21,16 +21,11 @@ export function currentRoute() {
 export function routeUrl(route) {
     return fileMode ? new URL("index.html#" + route, root).href : new URL(pages.find(page => page.id === route).path, root).href;
 }
-export function navigate(route, { replace = false, resetScroll = true } = {}) {
+export function navigate(route, { replace = false, resetScroll = true, swipe = false } = {}) {
     if (!ROUTES.has(route)) throw new Error("Unknown tool route.");
     const url = routeUrl(route);
     if (window.location.href !== url) window.history[replace ? "replaceState" : "pushState"](null, "", url);
-    renderRoute();
-    if (resetScroll) {
-        document.documentElement.classList.add("is-route-scroll-resetting");
-        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-        requestAnimationFrame(() => document.documentElement.classList.remove("is-route-scroll-resetting"));
-    }
+    renderRoute({ swipe, resetScroll });
 }
 export function initToolNavigation() {
     document.documentElement.style.setProperty("--tool-route-count", String(ROUTE_SEQUENCE.length));
@@ -47,17 +42,26 @@ function centerActiveToolLink() {
     const activeLink = document.querySelector(".tool-nav-link[aria-current='page']");
     const sidebar = activeLink?.closest(".sidebar");
     if (!sidebar) return;
-    if (sidebar.scrollWidth > sidebar.clientWidth) {
-        sidebar.scrollLeft = activeLink.offsetLeft - (sidebar.clientWidth - activeLink.offsetWidth) / 2;
+    const strip = activeLink.closest('.tool-strip');
+    const rail = strip?.clientWidth ? strip : sidebar;
+    const clipped = activeLink.offsetLeft < rail.scrollLeft - 1 ||
+        activeLink.offsetLeft + activeLink.offsetWidth > rail.scrollLeft + rail.clientWidth + 1;
+    if (rail.scrollWidth > rail.clientWidth && (!strip?.clientWidth || clipped)) {
+        const left = activeLink.offsetLeft - (rail.clientWidth - activeLink.offsetWidth) / 2;
+        const step = strip?.clientWidth ? activeLink.offsetWidth + parseFloat(getComputedStyle(strip).columnGap) : 1;
+        rail.scrollLeft = Math.round(left / step) * step;
     }
     if (sidebar.scrollHeight > sidebar.clientHeight) {
         sidebar.scrollTop = activeLink.offsetTop - (sidebar.clientHeight - activeLink.offsetHeight) / 2;
     }
 }
 
-export function renderRoute() {
+export function renderRoute({ swipe = false, resetScroll = false } = {}) {
     const route = currentRoute();
-
+    const previous = renderedRoute;
+    if (previous) window.dispatchEvent(new CustomEvent("delavnica:willnavigate", {
+        detail: { route, previous, swipe }
+    }));
     document.querySelectorAll("[data-panel]").forEach(function (panel) {
         panel.hidden = panel.dataset.panel !== route;
     });
@@ -76,6 +80,12 @@ export function renderRoute() {
         window.DelavnicaPdfLoader.load();
     }
 
+    if (resetScroll) {
+        // Settle the viewport before measuring art or emitting the first route frame.
+        document.documentElement.classList.add("is-route-scroll-resetting");
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        requestAnimationFrame(() => document.documentElement.classList.remove("is-route-scroll-resetting"));
+    }
     centerActiveToolLink();
     const changed = renderedRoute !== route;
     renderedRoute = route;
@@ -86,7 +96,7 @@ export function renderRoute() {
     document.querySelector('meta[property="og:description"]').content = metadata.description;
     document.querySelector('meta[property="og:url"]').content = "https://delavnica.kocmut.com/" + metadata.path;
     document.getElementById('app-structured-data').textContent = JSON.stringify(structuredData(metadata));
-    if (changed) window.dispatchEvent(new CustomEvent("delavnica:routechange", { detail: { route } }));
+    if (changed) window.dispatchEvent(new CustomEvent("delavnica:routechange", { detail: { route, previous, swipe } }));
 }
 
 export function initRouter() {
@@ -104,10 +114,12 @@ export function initRouter() {
     });
     window.addEventListener("popstate", fromLocation);
     window.addEventListener("hashchange", fromLocation);
-    window.addEventListener("resize", renderRoute);
     fromLocation();
     // The bundled font can widen the tab strip after the initial route is visible.
     document.fonts.ready.then(centerActiveToolLink);
     // On phones, adding PDF pages gives the export action a slot beside the dock.
-    new ResizeObserver(centerActiveToolLink).observe(document.querySelector('.sidebar'));
+    const layout = new ResizeObserver(centerActiveToolLink);
+    layout.observe(document.querySelector('.sidebar'));
+    const strip = document.querySelector('.tool-strip');
+    if (strip) layout.observe(strip);
 }

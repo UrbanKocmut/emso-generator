@@ -22,18 +22,34 @@ export function initShowtime() {
         return !document.hidden && !reduced.matches && document.documentElement.dataset.motion !== 'paused';
     }
     function stop(image) {
-        clearTimeout(playing.get(image));
+        clearTimeout(playing.get(image)?.timer);
         playing.delete(image);
-        image.src = image.dataset.poster;
-        delete image.dataset.poster;
+        if (image.dataset.poster) {
+            image.src = image.dataset.poster;
+            delete image.dataset.poster;
+        }
     }
-    function play(image) {
+    async function play(image) {
         if (!image || !enabled() || playing.has(image)) return;
         const rect = image.getBoundingClientRect();
         if (!rect.width || rect.top >= innerHeight || rect.bottom <= 0) return;
+        // Keep the poster painted during a cold download. A later navigation
+        // can invalidate this request before even its first frame is decoded.
+        const take = new Image();
+        const entry = {};
+        playing.set(image, entry);
+        take.src = image.src.replace(/\.(webp|png)$/, '-action.webp');
+        try {
+            await take.decode();
+        } catch {
+            if (playing.get(image) === entry) playing.delete(image);
+            return;
+        }
+        if (playing.get(image) !== entry) return;
+        if (!enabled() || image.closest('[hidden],.toy-out-of-view')) return stop(image);
         image.dataset.poster = image.src;
-        image.src = image.src.replace(/\.(webp|png)$/, '-action.webp');
-        playing.set(image, setTimeout(() => stop(image), 1900));
+        image.src = take.src;
+        entry.timer = setTimeout(() => stop(image), 1900);
     }
     function burst(origin, id) {
         if (!enabled() || !origin?.animate || particles.size >= 24) return;
@@ -70,7 +86,9 @@ export function initShowtime() {
             const subjects = onLauncher
                 ? cards.filter(image => !image.closest('[hidden],.toy-out-of-view'))
                 : [document.querySelector('.tool-panel:not([hidden]) .tool-art')];
+            const featured = onLauncher && document.querySelector('.feature.is-lit .feature-art');
             if (turn % 7 === 3) play(brand);
+            else if (turn % 3 === 0 && featured?.offsetWidth) play(featured);
             else if (subjects.length) play(subjects[turn % subjects.length]);
             turn++;
         }
@@ -120,7 +138,7 @@ export function initShowtime() {
         if (currentRoute() !== 'overview') play(document.querySelector('.tool-panel:not([hidden]) .tool-art'));
         timer = setTimeout(tick, currentRoute() === 'overview' ? 770 : 4350);
     }
-    for (const image of [brand, ...cards, ...document.querySelectorAll('.tool-art')]) {
+    for (const image of [brand, ...cards, ...document.querySelectorAll('.feature-art,.tool-art')]) {
         const target = image.closest('a') || image;
         target.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') play(image); });
         target.addEventListener('focus', () => play(image));
@@ -140,7 +158,12 @@ export function initShowtime() {
         burst(art, tool);
     });
     document.addEventListener('visibilitychange', reset);
-    window.addEventListener('delavnica:routechange', reset);
+    window.addEventListener('delavnica:routechange', ({ detail }) => {
+        reset();
+        if (detail.swipe || !matchMedia('(max-width: 860px)').matches) return;
+        const art = document.querySelector('.tool-panel:not([hidden]) .tool-art');
+        if (art) burst(art, detail.route);
+    });
     window.addEventListener('delavnica:motionchange', reset);
     reset();
     launch();

@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises';
 import tools from '../assets/js/tool-registry.js';
 import { help } from '../src/html/help.mjs';
 import { backdrop } from '../src/html/illustrations.mjs';
+import { spotlight, quickSwitch } from '../src/html/mobile.mjs';
 import { structuredData, PUBLIC_ORIGIN } from '../src/metadata.mjs';
 import { OPERATIONS, API_VERSION, LIMITS, ERROR_CODES } from '../src/operations/catalog.mjs';
 
 export const cssSources = [
     'shared', 'desktop-tablet', 'mobile-landscape', 'standalone', 'mobile-standalone',
     'help', 'new-tools', 'igralnica', 'launcher', 'igralnica-tools', 'league', 'igralnica-motion',
-    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'phone-dock', 'accessibility-print'
+    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'phone-launcher', 'phone-tools', 'phone-dock', 'accessibility-print'
 ];
 const read = async path => (await readFile(new URL('../' + path, import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,7 +19,7 @@ function artwork(tool, className, size) {
 }
 
 export function navigation() {
-    return tools.map(tool => `<a class="tool-nav-link" href="${tool.path}" data-route="${tool.id}" aria-label="${escapeHtml(tool.title)}">${artwork(tool, 'nav-art', 42)}<span class="nav-label"><strong>${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.subtitle)}</small></span></a>`).join('');
+    return tools.map(tool => `<a class="tool-nav-link" href="${tool.path}" data-route="${tool.id}" aria-label="${escapeHtml(tool.title)}"><i class="dock-light" aria-hidden="true"></i>${artwork(tool, 'nav-art', 42)}<span class="nav-label"><strong>${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.subtitle)}</small></span></a>`).join('');
 }
 
 const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
@@ -74,7 +75,9 @@ export async function assembleSite() {
         return panel.replace(/        <\/section>\s*$/, explanation + '\n        </section>\n');
     }));
     let html = (await read('src/html/shell.html')).replace('{{PANELS}}', panels.join('\n').trimEnd()).replace('{{TOOL_COUNTS}}', `--tool-count:${tools.length};--tool-route-count:${tools.length + 1}`);
-    html = html.replace('</nav>', navigation() + '</nav>')
+    html = html.replace('</nav>', '<div class="tool-strip">' + navigation() + '</div></nav>')
+        .replace('{{SPOTLIGHT}}', spotlight(tools, artwork, arrow))
+        .replace('{{QUICK_SWITCH}}', quickSwitch(tools, artwork, escapeHtml))
         .replace('<span id="tool-count"></span>', `<span id="tool-count">${String(tools.length).padStart(2, '0')}</span>`)
         .replace('<div class="overview-grid" aria-label="Razpoložljiva orodja"></div>', `<div class="overview-grid" aria-label="Razpoložljiva orodja">${cards()}</div>`);
     const outputs = new Map([['assets/css/toolbox.css', (await Promise.all(cssSources.map(name => read(`src/css/${name}.css`)))).join('')]]);

@@ -4,6 +4,7 @@ import { initToolNavigation, initRouter } from './router.mjs';
 import { initKeyboardShortcuts } from './keyboard.mjs';
 import { initMobileInfoRail } from './mobile/info-panel.mjs';
 import { initSwipeNavigation } from './mobile/swipe.mjs';
+import { initMobileStage } from './mobile/stage.mjs';
 import { initToolFlights } from './tool-flight.mjs';
 import { initLauncherMotion } from './launcher-motion.mjs';
 import { initWorkspaceMotion } from './workspace-motion.mjs';
@@ -34,6 +35,7 @@ function init() {
     initKeyboardShortcuts();
     initMobileInfoRail();
     initSwipeNavigation();
+    initMobileStage();
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();

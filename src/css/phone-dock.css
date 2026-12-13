@@ -1,87 +1,204 @@
-/* The dock stays in thumb reach. Reserve the same clear area for focus,
-   the installed app's home indicator, toasts and the fixed PDF export bar. */
-@media screen and (max-width: 640px) and (min-height: 530px) and (orientation: portrait) {
+/* Home and the grid button are stationary. Only the carousel between them scrolls. */
+.dock-light { display: none; }
+@media screen and (max-width: 860px) and (orientation: portrait),
+       screen and (max-width: 860px) and (min-height: 501px) {
     :root {
         --dock-gap: max(10px, var(--safe-bottom));
-        --dock-space: calc(88px + var(--dock-gap));
-        --save-width: clamp(100px, 30vw, 144px);
+        --dock-height: 74px;
+        --dock-space: calc(var(--dock-height) + 10px + var(--dock-gap));
+        --save-width: clamp(94px, 26vw, 132px);
+        --dock-edge: max(10px, calc((100% - 620px) / 2));
     }
     html:has(.sidebar [aria-current]:not(.mobile-home-link)) { scroll-padding-bottom: var(--dock-space); }
     body:has(.sidebar [aria-current]:not(.mobile-home-link)) { padding-bottom: var(--dock-space); }
     .sidebar {
         position: fixed;
-        inset: auto max(10px, var(--safe-right)) var(--dock-gap) max(10px, var(--safe-left));
+        inset: auto max(var(--dock-edge), var(--safe-right)) var(--dock-gap) max(var(--dock-edge), var(--safe-left));
+        overflow: visible;
+        border: 0;
         padding: 6px;
-        border: 1px solid #ffffff36;
+        display: flex;
+        flex-direction: row;
+        height: var(--dock-height);
         border-radius: 27px;
-        background: #191631ed;
-        backdrop-filter: blur(26px) saturate(170%);
-        box-shadow: inset 0 1px #ffffff18, 0 10px 24px #03021cb3, 0 0 0 4px #0f0c2559;
+        background: #19172ff5;
+        box-shadow: inset 0 0 0 1px #ffffff38,inset 0 2px 6px #ffffff17, 0 10px 24px #04021caa,0 0 0 4px #0f0c2559;
+        backdrop-filter: none;
+    }
+    .tool-nav {
+        --slots: 4;
+        flex: 1;
+        width: auto;
+        gap: 3px;
+        align-items: center;
+        flex-direction: row;
+    }
+    .tool-strip {
+        position: relative; display: flex; flex: 1; isolation: isolate;
+        height: 100%; min-width: 0;
+        gap: 2px;
+        /* Snapping rounds scrollLeft to a pixel, while slots can be fractional. */
+        padding-inline: 1px;
+        scroll-padding-inline: 1px;
+        overflow-x: auto;
+        overflow-y: hidden;
         scroll-snap-type: x proximity;
         overscroll-behavior-x: contain;
+        scrollbar-width: none;
         touch-action: pan-x pinch-zoom;
+        border-radius: 18px;
     }
-    .tool-nav { --slots: 5; width: 100%; gap: 2px; }
-    @media (min-width: 490px) { .tool-nav { --slots: 7; } }
-    .tool-nav-link, .tool-nav-link.mobile-home-link {
-        border-radius: 20px;
+    .tool-nav-link {
+        position: relative;
+        transition: none;
+        border-radius: 17px;
         flex-basis: calc((100% + 2px) / var(--slots) - 2px);
         min-width: 0;
-        min-height: 62px;
+        min-height: 0;
         padding: 3px 1px;
-        scroll-snap-align: center;
-        gap: 2px;
+        scroll-snap-align: start;
+        gap: 1px;
     }
-    .tool-nav-link[aria-current] {
-        background: linear-gradient(155deg,var(--tone),var(--deep));
-        box-shadow: var(--lip), 0 4px 12px color-mix(in srgb,var(--tone) 41%,transparent);
+    .tool-strip .tool-nav-link[aria-current] {
+        background: none;
+        border-color: transparent;
+        box-shadow: none;
     }
-    .tool-nav-link[aria-current] .nav-art { filter: drop-shadow(0 3px 4px #0e072958); }
-    .nav-art { width: 35px; height: 35px; }
+    .tool-nav-link[aria-current] .dock-light {
+        display: block;
+        position: absolute;
+        inset: -1px;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background:
+            radial-gradient(ellipse at 50% 5%,#fff2,transparent 69%),
+            linear-gradient(150deg,var(--tone),var(--deep));
+        border: 1px solid #ffffff4d;
+        box-shadow: inset 0 2px 6px #ffffff29;
+    }
+    .tool-nav-link .nav-art { height: 34px; width: 34px; }
     .tool-nav-link strong { font-size: 11px; }
-    .tool-nav-link:last-child { margin-right: 6px; }
-    body:has(.pdf-tool-panel:not([hidden]) .pdf-page-card) .sidebar {
-        right: calc(var(--save-width) + 10px + max(10px, var(--safe-right)));
+    .tool-nav-link .nav-label { color: #cbc8df; }
+    .tool-nav-link[aria-current] .nav-label { color: #fff; }
+    .tool-nav-link[aria-current] .nav-art { filter: drop-shadow(0 3px 4px #0e072958); animation: none; }
+    .tool-nav .mobile-home-link, .open-switch {
+        display: grid; place-items: center;
+        width: clamp(43px,12.3vw,56px); height: 100%; min-height: 0;
+        padding: 0; border: 0;
+        color: #fff;
+        border-radius: 20px;
+        flex: none;
     }
-    body:has(.pdf-tool-panel:not([hidden]) .pdf-page-card) .tool-nav { --slots: 3; }
-    .pdf-tool-panel:has(.pdf-page-card) .pdf-download-button {
-        inset: auto max(10px, var(--safe-right)) var(--dock-gap) auto;
-        width: var(--save-width);
-        height: 76px;
-        padding: 6px;
-        flex-direction: column;
-        gap: 5px;
-        font-size: 15px;
-        border-radius: 26px;
+    .mobile-home-link :is(.nav-art,.nav-label) { display: none; }
+    .open-switch { background: linear-gradient(156deg,#ffffff18,#ffffff06); margin-left: 3px; }
+    @media (scripting: enabled) {
+        .open-switch[hidden] { display: grid !important; visibility: hidden; }
+        /* Deep links show the selected tool on first paint. Once the switcher
+           is wired, restore free scrolling with the same snap positions. */
+        .sidebar:has(.open-switch[hidden]) .tool-strip { scroll-snap-type: x mandatory; }
+        .sidebar:has(.open-switch[hidden]) .tool-strip .tool-nav-link { scroll-snap-align: none; }
+        .sidebar:has(.open-switch[hidden]) .tool-strip .tool-nav-link:has(+ [aria-current]) { scroll-snap-align: start; }
     }
-    .pdf-tool-panel:has(.pdf-page-card) .pdf-download-button::before { width: 25px; height: 25px; }
-    .pdf-tool-panel :is(input, button, a) { scroll-margin-bottom: 6px; }
-    .pdf-tool-panel:has(.pdf-page-card) .reference-panel { order: 3; }
-    .toast { bottom: calc(var(--dock-space) + 10px); }
+    .home-symbol, .open-switch svg {
+        display: block; width: 23px; height: 23px;
+        fill: none; stroke: currentColor; stroke-width: 2;
+        stroke-linecap: round; stroke-linejoin: round;
+    }
+    .open-switch svg { color: #d3baff; }
+    .tool-nav-link:focus-visible { outline-offset: -3px; }
+    .toast { bottom: calc(var(--dock-space) + 8px); }
     .site-footer { padding-bottom: 4px; }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .sidebar { animation: dock-arrive .42s cubic-bezier(.15,.83,.3,1.18); }
-        @supports (animation-timeline: view(inline)) {
-            .tool-nav-link:not([aria-current]) .nav-art {
-                animation: dock-lens linear both;
-                animation-timeline: view(inline);
-            }
-            .overview-grid .tool-card .card-label {
-                animation: rise-into-view linear both;
-                animation-timeline: view();
-                animation-range: entry 0% entry 75%;
-            }
+    @media (max-width: 351px) {
+        .tool-nav { --slots: 3; }
+    }
+    @media (min-width: 480px) {
+        .tool-nav { --slots: 5; }
+    }
+    @media (min-width: 585px) {
+        .tool-nav { --slots: 7; }
+    }
+    @media (max-height: 529px) {
+        :root { --dock-height: 60px; }
+        .tool-nav-link .nav-art { height: 27px; width: 27px; }
+        .tool-nav-link { padding-block: 0; }
+    }
+    @media (max-width: 640px) and (min-height: 450px) {
+        body:has(.tool-nav-link[data-route=pdf][aria-current]):has(.pdf-page-card) .sidebar {
+            right: calc(var(--save-width) + 9px + max(10px, var(--safe-right)));
         }
+        body:has(.tool-nav-link[data-route=pdf][aria-current]):has(.pdf-page-card) .tool-nav { --slots: 2; }
+        body:has(.tool-nav-link[data-route=pdf][aria-current]):has(.pdf-page-card) .open-switch { display: none; }
+        @media (min-width: 405px) {
+            body:has(.tool-nav-link[data-route=pdf][aria-current]):has(.pdf-page-card) .tool-nav { --slots: 3; }
+        }
+        .pdf-tool-panel:has(.pdf-page-card) .pdf-download-button {
+            inset: auto max(10px, var(--safe-right)) var(--dock-gap) auto;
+            width: var(--save-width);
+            height: var(--dock-height);
+            padding: 4px;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 14px;
+            border-radius: 24px;
+        }
+        .pdf-tool-panel:has(.pdf-page-card) .pdf-download-button::before { width: 22px; height: 22px; }
+        .pdf-tool-panel :is(input, button, a) { scroll-margin-bottom: 6px; }
+        .pdf-tool-panel:has(.pdf-page-card) .reference-panel { order: 3; }
     }
 }
-@keyframes dock-arrive { from { translate: 0 35px; opacity: .35; } }
-@keyframes dock-lens {
-    0%, 100% { scale: .8; opacity: .66; }
-    30%, 70% { scale: 1; opacity: 1; }
-    50% { scale: 1.09; }
+@media screen and (max-width: 640px) {
+    html:has(.app-shell) { scroll-padding-top: var(--mobile-nav-height, 68px); }
 }
-@keyframes rise-into-view {
-    from { translate: 0 10px; }
-    to { translate: 0 0; }
+@media screen and (max-width: 860px),
+       screen and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .sidebar { z-index: 47; }
+    /* A transformed panel becomes the containing block for fixed controls.
+       Preserve the export button's screen position through a drag and its reversal. */
+    .main-content .pdf-tool-panel:is(.is-swipe-active,.is-swipe-target):has(.pdf-page-card) .pdf-download-button {
+        top: calc(100dvh - var(--dock-gap) - var(--dock-height) - var(--export-y));
+        bottom: auto;
+    }
+    .tool-strip .tool-nav-link { touch-action: manipulation; }
+}
+#quick-switch {
+    position: fixed;
+    inset: auto 0 0;
+    width: min(600px, 100%);
+    max-width: 100%;
+    max-height: calc(100dvh - var(--safe-top) - 12px);
+    padding: 0 16px max(24px, var(--safe-bottom));
+    margin: 0 auto;
+    border: 1px solid #fff3;
+    border-bottom: 0;
+    border-radius: 32px 32px 0 0;
+    box-shadow: 0 -12px 60px #06022080;
+    background: radial-gradient(ellipse at 50% -25%,#4a2d85,transparent 68%),#191531;
+    color: #fff;
+    overscroll-behavior: contain;
+}
+#quick-switch::backdrop { background: #07041c99; }
+html:has(#quick-switch[open]) { overflow: hidden; }
+.switch-grip { touch-action: none; padding: 23px 4px 17px; }
+.switch-grip::before {
+    content: ""; position: absolute; inset: 9px 0 auto; margin: auto;
+    width: 38px; height: 4px; border-radius: 3px; background: #fff5;
+}
+.switch-grip h2 { font-size: 24px; font-weight: 950; margin: 0; letter-spacing: -.04em; }
+.switch-grip .guide-close { inset: 17px 18px auto auto; }
+.switch-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px 3px; }
+.switch-grid a {
+    --size: clamp(64px,min(20vw,13svh),96px);
+    display: grid; gap: 8px; justify-items: center; padding-bottom: 6px;
+    position: relative; isolation: isolate;
+    color: inherit; text-decoration: none; font-size: 14px;
+}
+.switch-grid .switch-art { width: var(--size); height: var(--size); }
+.switch-grid strong { font-weight: 900; }
+.switch-grid [aria-current]::before { outline: 2px solid white; outline-offset: 3px; }
+.switch-grid [aria-current] strong { color: var(--accent); }
+@media screen and (prefers-reduced-motion:no-preference) {
+    .open-switch, .switch-grid a { transition: scale .16s; }
+    .open-switch:active, .switch-grid a:active { scale: .92; }
+    #quick-switch[open]::backdrop { animation: tint-in .19s ease-out; }
 }

@@ -81,6 +81,7 @@ export function initMobileInfoRail() {
         if (
             !isMobileInfoViewport() ||
             currentRoute() !== "overview" ||
+            (event.target.closest('.feature-reel') && !isOpen) ||
             event.touches.length !== 1 ||
             window.visualViewport?.scale > 1 ||
             surface.classList.contains("is-swipe-settling")
@@ -204,7 +205,7 @@ export function initMobileInfoRail() {
             if (gesture && gesture.dragging) {
                 gesture = null;
                 setOpen(isOpen, false, true);
-            } else {
+            } else if (gesture) {
                 resetGesture();
             }
         }, { passive: true });

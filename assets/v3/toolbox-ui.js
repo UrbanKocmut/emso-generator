@@ -1446,16 +1446,11 @@
   function routeUrl(route) {
     return fileMode ? new URL("index.html#" + route, root).href : new URL(pages.find((page) => page.id === route).path, root).href;
   }
-  function navigate(route, { replace = false, resetScroll = true } = {}) {
+  function navigate(route, { replace = false, resetScroll = true, swipe = false } = {}) {
     if (!ROUTES.has(route)) throw new Error("Unknown tool route.");
     const url = routeUrl(route);
     if (window.location.href !== url) window.history[replace ? "replaceState" : "pushState"](null, "", url);
-    renderRoute();
-    if (resetScroll) {
-      document.documentElement.classList.add("is-route-scroll-resetting");
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      requestAnimationFrame(() => document.documentElement.classList.remove("is-route-scroll-resetting"));
-    }
+    renderRoute({ swipe, resetScroll });
   }
   function initToolNavigation() {
     document.documentElement.style.setProperty("--tool-route-count", String(ROUTE_SEQUENCE.length));
@@ -1474,15 +1469,24 @@
     const activeLink = document.querySelector(".tool-nav-link[aria-current='page']");
     const sidebar = activeLink?.closest(".sidebar");
     if (!sidebar) return;
-    if (sidebar.scrollWidth > sidebar.clientWidth) {
-      sidebar.scrollLeft = activeLink.offsetLeft - (sidebar.clientWidth - activeLink.offsetWidth) / 2;
+    const strip = activeLink.closest(".tool-strip");
+    const rail = strip?.clientWidth ? strip : sidebar;
+    const clipped = activeLink.offsetLeft < rail.scrollLeft - 1 || activeLink.offsetLeft + activeLink.offsetWidth > rail.scrollLeft + rail.clientWidth + 1;
+    if (rail.scrollWidth > rail.clientWidth && (!strip?.clientWidth || clipped)) {
+      const left = activeLink.offsetLeft - (rail.clientWidth - activeLink.offsetWidth) / 2;
+      const step = strip?.clientWidth ? activeLink.offsetWidth + parseFloat(getComputedStyle(strip).columnGap) : 1;
+      rail.scrollLeft = Math.round(left / step) * step;
     }
     if (sidebar.scrollHeight > sidebar.clientHeight) {
       sidebar.scrollTop = activeLink.offsetTop - (sidebar.clientHeight - activeLink.offsetHeight) / 2;
     }
   }
-  function renderRoute() {
+  function renderRoute({ swipe = false, resetScroll = false } = {}) {
     const route = currentRoute();
+    const previous = renderedRoute;
+    if (previous) window.dispatchEvent(new CustomEvent("delavnica:willnavigate", {
+      detail: { route, previous, swipe }
+    }));
     document.querySelectorAll("[data-panel]").forEach(function(panel) {
       panel.hidden = panel.dataset.panel !== route;
     });
@@ -1498,6 +1502,11 @@
     if (route === "pdf") {
       window.DelavnicaPdfLoader.load();
     }
+    if (resetScroll) {
+      document.documentElement.classList.add("is-route-scroll-resetting");
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      requestAnimationFrame(() => document.documentElement.classList.remove("is-route-scroll-resetting"));
+    }
     centerActiveToolLink();
     const changed = renderedRoute !== route;
     renderedRoute = route;
@@ -1508,7 +1517,7 @@
     document.querySelector('meta[property="og:description"]').content = metadata.description;
     document.querySelector('meta[property="og:url"]').content = "https://delavnica.kocmut.com/" + metadata.path;
     document.getElementById("app-structured-data").textContent = JSON.stringify(structuredData(metadata));
-    if (changed) window.dispatchEvent(new CustomEvent("delavnica:routechange", { detail: { route } }));
+    if (changed) window.dispatchEvent(new CustomEvent("delavnica:routechange", { detail: { route, previous, swipe } }));
   }
   function initRouter() {
     function fromLocation() {
@@ -1525,10 +1534,12 @@
     });
     window.addEventListener("popstate", fromLocation);
     window.addEventListener("hashchange", fromLocation);
-    window.addEventListener("resize", renderRoute);
     fromLocation();
     document.fonts.ready.then(centerActiveToolLink);
-    new ResizeObserver(centerActiveToolLink).observe(document.querySelector(".sidebar"));
+    const layout = new ResizeObserver(centerActiveToolLink);
+    layout.observe(document.querySelector(".sidebar"));
+    const strip = document.querySelector(".tool-strip");
+    if (strip) layout.observe(strip);
   }
 
   // src/ui/services.mjs
@@ -1550,7 +1561,7 @@
     files,
     artifacts,
     navigate,
-    appVersion: "1beefb6d8e48a65046113f2879b7621c58b326a573ee10a907e1a62bcba58cb2",
+    appVersion: "ce666adb107437d6095ea7f0f4f318508802ad6159d78dff7d2a0b7103d9012a",
     onInvalidate: (tool) => showArtifact(tool, null),
     onResult(tool, success) {
       window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success } }));
@@ -1568,7 +1579,7 @@
       status.textContent = localizedError(error);
       status.classList.add("is-error");
     } });
-    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "1beefb6d8e48a65046113f2879b7621c58b326a573ee10a907e1a62bcba58cb2", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
+    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "ce666adb107437d6095ea7f0f4f318508802ad6159d78dff7d2a0b7103d9012a", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
     const lifetime = new AbortController();
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
@@ -1705,7 +1716,7 @@
       gesture = null;
     }
     function startGesture(event, fromRail) {
-      if (!isMobileInfoViewport() || currentRoute() !== "overview" || event.touches.length !== 1 || window.visualViewport?.scale > 1 || surface.classList.contains("is-swipe-settling")) {
+      if (!isMobileInfoViewport() || currentRoute() !== "overview" || event.target.closest(".feature-reel") && !isOpen || event.touches.length !== 1 || window.visualViewport?.scale > 1 || surface.classList.contains("is-swipe-settling")) {
         return;
       }
       const touch = event.touches[0];
@@ -1812,7 +1823,7 @@
         if (gesture && gesture.dragging) {
           gesture = null;
           setOpen(isOpen, false, true);
-        } else {
+        } else if (gesture) {
           resetGesture();
         }
       }, { passive: true });
@@ -1845,230 +1856,357 @@
   }
 
   // src/ui/mobile/swipe.mjs
+  var compact = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  var transform = (x2) => "translate3d(" + x2 + "px,0,0)";
   function initSwipeNavigation() {
     const surface = byId("main-content");
-    let gesture = null;
-    let settleTimer = 0;
-    let settleFrame = 0;
-    function panelForRoute(route) {
-      return surface.querySelector('[data-panel="' + route + '"]');
-    }
-    function matchingTouch(touches, identifier) {
-      return Array.from(touches).find(function(touch) {
-        return touch.identifier === identifier;
-      });
-    }
-    function isSwipeViewport() {
-      return window.innerWidth <= 860 || window.innerWidth > window.innerHeight && window.innerHeight <= 500;
-    }
-    function clearPanelState(panel) {
-      if (!panel) {
-        return;
-      }
+    const header = document.querySelector(".masthead");
+    const shell = surface.closest(".app-shell");
+    const panels = new Map([...surface.querySelectorAll("[data-panel]")].map((panel) => [panel.dataset.panel, panel]));
+    let gesture;
+    function clear(panel, selected) {
+      if (!panel) return;
+      panel.hidden = panel.dataset.panel !== selected;
       panel.classList.remove("is-swipe-active", "is-swipe-target");
-      panel.style.removeProperty("transform");
-      panel.style.removeProperty("top");
+      for (const prop of ["transform", "top", "left", "width", "--export-y"]) panel.style.removeProperty(prop);
       panel.removeAttribute("aria-hidden");
-      panel.hidden = panel.dataset.panel !== currentRoute();
+      panel.inert = false;
     }
-    function scrollToTopInstantly() {
-      const root2 = document.documentElement;
-      root2.classList.add("is-route-scroll-resetting");
-      void root2.offsetWidth;
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-      window.requestAnimationFrame(function() {
-        window.requestAnimationFrame(function() {
-          root2.classList.remove("is-route-scroll-resetting");
-        });
-      });
-    }
-    function resetGesture() {
-      window.clearTimeout(settleTimer);
-      window.cancelAnimationFrame(settleFrame);
-      if (gesture) {
-        clearPanelState(gesture.activePanel);
-        clearPanelState(gesture.targetPanel);
-      }
-      surface.classList.remove("is-swiping", "is-swipe-settling");
+    function reset(selected = currentRoute()) {
+      const previous = gesture;
       gesture = null;
+      if (!previous) return;
+      for (const animation of previous.animations) animation.cancel();
+      surface.classList.remove("is-swiping", "is-swipe-settling");
+      clear(previous.active, selected);
+      clear(previous.target, selected);
     }
-    function finishGesture(activeGesture) {
-      if (gesture !== activeGesture) {
-        return;
-      }
-      const destination = activeGesture.commit && currentRoute() === activeGesture.route ? activeGesture.targetRoute : "";
-      resetGesture();
-      if (destination) {
-        navigate(destination);
-        scrollToTopInstantly();
-      }
+    function finish(g) {
+      if (gesture !== g) return;
+      const commit = g.commit && g.route === currentRoute();
+      reset(commit ? g.next : currentRoute());
+      if (commit) navigate(g.next, { swipe: true });
     }
-    function prepareTarget(direction) {
-      if (!gesture || gesture.direction === direction) {
-        return;
-      }
-      if (gesture.targetPanel) {
-        clearPanelState(gesture.targetPanel);
-        gesture.targetPanel.hidden = true;
-      }
-      gesture.direction = direction;
-      gesture.targetPanel = null;
-      gesture.targetRoute = "";
-      const routeIndex = ROUTE_SEQUENCE.indexOf(gesture.route);
-      const targetRoute = ROUTE_SEQUENCE[routeIndex + direction];
-      if (!targetRoute) {
-        return;
-      }
-      const targetPanel = panelForRoute(targetRoute);
-      if (!targetPanel) {
-        return;
-      }
-      targetPanel.hidden = false;
-      targetPanel.classList.add("is-swipe-target");
-      targetPanel.setAttribute("aria-hidden", "true");
-      targetPanel.style.top = gesture.scrollY + "px";
-      targetPanel.style.transform = "translate3d(" + direction * gesture.width + "px, 0, 0)";
-      gesture.targetPanel = targetPanel;
-      gesture.targetRoute = targetRoute;
+    function prepare(g, direction) {
+      if (g.direction === direction) return;
+      clear(g.target, g.route);
+      g.direction = direction;
+      g.next = ROUTE_SEQUENCE[ROUTE_SEQUENCE.indexOf(g.route) + direction];
+      g.target = panels.get(g.next);
+      const lane = g.next === "overview" ? 0 : g.lane;
+      g.travel = g.width - (direction > 0 ? lane : g.sourceLane);
+      if (!g.target) return;
+      const panel = g.target;
+      panel.inert = true;
+      panel.setAttribute("aria-hidden", "true");
+      panel.classList.add("is-swipe-target");
+      panel.style.left = g.left + lane + "px";
+      panel.style.width = g.width - lane + "px";
+      panel.style.top = g.top + "px";
+      if (g.next === "pdf") panel.style.setProperty("--export-y", g.top + "px");
+      panel.hidden = false;
     }
-    function settleGesture(commit) {
-      if (!gesture || !gesture.dragging) {
-        resetGesture();
-        return;
+    function settle(g, accept) {
+      if (!g.dragging) return reset();
+      g.commit = Boolean(accept && g.target);
+      g.settling = true;
+      surface.classList.replace("is-swiping", "is-swipe-settling");
+      if (reduced.matches || document.documentElement.dataset.motion === "paused" || !g.active.animate) return finish(g);
+      const destination = g.commit ? -g.direction * g.travel : 0;
+      const duration = Math.min(245, 112 + Math.abs(destination - g.offset) / g.travel * 154);
+      function glide(panel, x2) {
+        if (!panel) return;
+        g.animations.push(panel.animate([
+          { transform: panel.style.transform },
+          { transform: transform(x2) }
+        ], { id: "tool-glide", duration, easing: "cubic-bezier(.16,.76,.22,1)", fill: "both" }));
       }
-      const activeGesture = gesture;
-      const shouldCommit = Boolean(commit && activeGesture.targetPanel && activeGesture.targetRoute);
-      activeGesture.settling = true;
-      activeGesture.commit = shouldCommit;
-      surface.classList.remove("is-swiping");
-      surface.classList.add("is-swipe-settling");
-      void surface.offsetWidth;
-      settleFrame = window.requestAnimationFrame(function() {
-        if (gesture !== activeGesture) {
-          return;
-        }
-        activeGesture.activePanel.style.transform = shouldCommit ? "translate3d(" + -activeGesture.direction * activeGesture.width + "px, 0, 0)" : "translate3d(0, 0, 0)";
-        if (activeGesture.targetPanel) {
-          activeGesture.targetPanel.style.transform = shouldCommit ? "translate3d(0, 0, 0)" : "translate3d(" + activeGesture.direction * activeGesture.width + "px, 0, 0)";
-        }
-      });
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "paused";
-      settleTimer = window.setTimeout(function() {
-        finishGesture(activeGesture);
-      }, reducedMotion ? 20 : 285);
+      glide(g.active, destination);
+      glide(g.target, destination + g.direction * g.travel);
+      g.animations[0].onfinish = () => finish(g);
     }
-    surface.addEventListener("touchstart", function(event) {
-      if (gesture && gesture.settling) {
-        finishGesture(gesture);
-      } else {
-        resetGesture();
-      }
-      if (!isSwipeViewport() || event.touches.length !== 1 || window.visualViewport?.scale > 1 || event.target.closest("input, textarea, select, [contenteditable], pre, .code-block")) {
-        return;
-      }
+    surface.addEventListener("touchstart", (event) => {
+      if (gesture?.settling) finish(gesture);
+      else reset();
+      if (!compact.matches || event.touches.length !== 1 || window.visualViewport?.scale > 1 || event.target.closest("input,textarea,select,[contenteditable],pre,.code-block,.feature-reel")) return;
       const route = currentRoute();
-      const activePanel = panelForRoute(route);
-      if (!activePanel) {
-        return;
-      }
       const touch = event.touches[0];
       gesture = {
-        identifier: touch.identifier,
         route,
-        activePanel,
-        targetPanel: null,
-        targetRoute: "",
-        direction: 0,
-        dragging: false,
+        active: panels.get(route),
+        animations: [],
+        id: touch.identifier,
         x: touch.clientX,
         y: touch.clientY,
         lastX: touch.clientX,
-        lastTime: event.timeStamp,
-        velocity: 0,
-        scrollY: window.scrollY,
-        width: Math.max(1, surface.clientWidth)
+        time: event.timeStamp
       };
     }, { passive: true });
-    surface.addEventListener("touchmove", function(event) {
-      if (!gesture || gesture.settling) {
-        return;
-      }
-      const touch = matchingTouch(event.touches, gesture.identifier);
-      if (!touch) {
-        return;
-      }
-      const horizontalDistance = touch.clientX - gesture.x;
-      const verticalDistance = touch.clientY - gesture.y;
-      if (!gesture.dragging) {
-        if (Math.max(Math.abs(horizontalDistance), Math.abs(verticalDistance)) < 9) {
-          return;
-        }
-        if (Math.abs(horizontalDistance) <= Math.abs(verticalDistance) * 1.08) {
+    surface.addEventListener("touchmove", (event) => {
+      const g = gesture;
+      if (!g || g.settling) return;
+      const point = event.touches[0];
+      if (event.touches.length !== 1 || point.identifier !== g.id) return reset();
+      const dx = point.clientX - g.x;
+      const dy = point.clientY - g.y;
+      if (!g.dragging) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+        if (Math.abs(dx) <= Math.abs(dy) * 1.15 || !event.cancelable) {
           gesture = null;
           return;
         }
-        gesture.dragging = true;
-        gesture.activePanel.classList.add("is-swipe-active");
+        const rect = shell.getBoundingClientRect();
+        g.top = header.getBoundingClientRect().bottom;
+        g.left = rect.left;
+        g.width = Math.max(1, rect.width);
+        g.lane = parseFloat(getComputedStyle(shell).getPropertyValue("--landscape-lane")) || 0;
+        g.sourceLane = g.active.getBoundingClientRect().left - rect.left;
+        g.dragging = true;
+        if (g.route === "pdf") g.active.style.setProperty("--export-y", g.active.getBoundingClientRect().top + "px");
+        g.active.classList.add("is-swipe-active");
         surface.classList.add("is-swiping");
+        window.dispatchEvent(new Event("delavnica:dragstart"));
       }
-      event.preventDefault();
-      const direction = horizontalDistance < 0 ? 1 : -1;
-      prepareTarget(direction);
-      const elapsed = Math.max(1, event.timeStamp - gesture.lastTime);
-      gesture.velocity = (touch.clientX - gesture.lastX) / elapsed;
-      gesture.lastX = touch.clientX;
-      gesture.lastTime = event.timeStamp;
-      let translated = Math.max(-gesture.width, Math.min(gesture.width, horizontalDistance));
-      if (!gesture.targetPanel) {
-        translated *= 0.18;
-      }
-      gesture.activePanel.style.transform = "translate3d(" + translated + "px, 0, 0)";
-      if (gesture.targetPanel) {
-        gesture.targetPanel.style.transform = "translate3d(" + (translated + gesture.direction * gesture.width) + "px, 0, 0)";
-      }
+      if (event.cancelable) event.preventDefault();
+      prepare(g, dx < 0 ? 1 : -1);
+      g.velocity = (point.clientX - g.lastX) / Math.max(1, event.timeStamp - g.time);
+      g.lastX = point.clientX;
+      g.time = event.timeStamp;
+      g.offset = Math.max(-g.travel, Math.min(g.travel, dx)) * (g.target ? 1 : 0.16);
+      g.active.style.transform = transform(g.offset);
+      if (g.target) g.target.style.transform = transform(g.offset + g.direction * g.travel);
     }, { passive: false });
-    surface.addEventListener("touchend", function(event) {
-      if (!gesture || gesture.settling) {
+    surface.addEventListener("touchend", (event) => {
+      const g = gesture;
+      if (!g || g.settling) return;
+      if (!g.dragging) {
+        gesture = null;
         return;
       }
-      const touch = matchingTouch(event.changedTouches, gesture.identifier);
-      if (!touch) {
-        return;
-      }
-      if (!gesture.dragging) {
-        resetGesture();
-        return;
-      }
-      event.preventDefault();
-      const horizontalDistance = touch.clientX - gesture.x;
-      const minimumDistance = Math.min(110, Math.max(58, gesture.width * 0.18));
-      const fastSwipe = Math.abs(gesture.velocity) > 0.42 && Math.abs(horizontalDistance) > 28;
-      settleGesture(
-        Boolean(gesture.targetPanel) && (Math.abs(horizontalDistance) >= minimumDistance || fastSwipe)
-      );
+      const touch = Array.from(event.changedTouches).find((point) => point.identifier === g.id);
+      if (!touch) return;
+      if (event.cancelable) event.preventDefault();
+      const distance = (g.x - touch.clientX) * g.direction;
+      const flick = distance > 28 && event.timeStamp - g.time < 100 && -g.direction * g.velocity > 0.42;
+      settle(g, flick || distance >= Math.min(110, Math.max(58, g.width * 0.2)));
     }, { passive: false });
-    surface.addEventListener("touchcancel", function() {
-      if (gesture && gesture.settling) {
-        return;
-      }
-      if (gesture && gesture.dragging) {
-        settleGesture(false);
-      } else {
-        resetGesture();
-      }
+    surface.addEventListener("touchcancel", () => {
+      if (gesture && !gesture.settling) settle(gesture, false);
     }, { passive: true });
-    window.addEventListener("delavnica:routechange", function() {
-      if (gesture && gesture.route !== currentRoute()) {
-        resetGesture();
+    window.addEventListener("delavnica:willnavigate", (event) => reset(event.detail.route));
+    function interrupt() {
+      if (gesture?.settling) finish(gesture);
+      else reset();
+    }
+    window.addEventListener("resize", interrupt);
+    window.addEventListener("pagehide", interrupt);
+    window.addEventListener("delavnica:motionchange", interrupt);
+    document.addEventListener("visibilitychange", interrupt);
+  }
+
+  // src/ui/mobile/reel.mjs
+  function initFeatureReel(reel, reduced2) {
+    const slides = [...reel.children];
+    const dots = [...document.querySelectorAll(".feature-dots button")];
+    let index = 0;
+    let pointer;
+    let frame;
+    let suppress = false;
+    function select(next, smooth = true) {
+      cancelAnimationFrame(frame);
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((slide, i2) => {
+        slide.classList.toggle("is-lit", i2 === index);
+        dots[i2].setAttribute("aria-pressed", String(i2 === index));
+      });
+      const from = reel.scrollLeft;
+      const to = index * reel.clientWidth;
+      if (!smooth || reduced2.matches || document.documentElement.dataset.motion === "paused" || from === to) {
+        reel.scrollLeft = to;
+        return;
+      }
+      const start = performance.now();
+      function step(time) {
+        const t = Math.max(0, Math.min(1, (time - start) / 210));
+        reel.scrollLeft = to + (from - to) * (1 - t) ** 3;
+        if (t < 1) frame = requestAnimationFrame(step);
+      }
+      frame = requestAnimationFrame(step);
+    }
+    reel.classList.add("is-interactive");
+    reel.addEventListener("dragstart", (event) => event.preventDefault());
+    reel.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button || window.visualViewport?.scale > 1) return;
+      suppress = false;
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+    });
+    reel.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointer?.id) return;
+      const dx = pointer.x - event.clientX;
+      if (!pointer.moving) {
+        const dy = pointer.y - event.clientY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          pointer = null;
+          return;
+        }
+        pointer.moving = true;
+        suppress = true;
+        cancelAnimationFrame(frame);
+        pointer.left = reel.scrollLeft;
+        reel.setPointerCapture(event.pointerId);
+      }
+      reel.scrollLeft = pointer.left + dx;
+    });
+    reel.addEventListener("touchmove", (event) => {
+      if (pointer?.moving && event.touches.length === 1 && event.cancelable) event.preventDefault();
+    }, { passive: false });
+    function settle(event) {
+      if (event.pointerId !== pointer?.id) return;
+      const start = pointer;
+      pointer = null;
+      if (!start.moving) return;
+      const dx = start.x - event.clientX;
+      const threshold = event.timeStamp - start.time < 230 ? 26 : reel.clientWidth * 0.19;
+      const advance = event.type === "pointerup" && Math.abs(dx) > threshold;
+      select(index + (advance ? Math.sign(dx) : 0));
+    }
+    reel.addEventListener("pointerup", settle);
+    reel.addEventListener("pointercancel", settle);
+    reel.addEventListener("lostpointercapture", (event) => {
+      if (event.target === reel) settle(event);
+    });
+    reel.addEventListener("click", (event) => {
+      if (suppress && event.detail) event.preventDefault();
+      suppress = false;
+    }, true);
+    slides.forEach((slide, i2) => slide.addEventListener("focus", () => select(i2, false)));
+    dots.forEach((dot, i2) => dot.addEventListener("click", () => select(i2)));
+    function align() {
+      pointer = null;
+      select(index, false);
+    }
+    new ResizeObserver(align).observe(reel);
+    window.addEventListener("delavnica:motionchange", align);
+    select(index, false);
+  }
+
+  // src/ui/mobile/stage.mjs
+  function initMobileStage() {
+    const compact2 = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
+    const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
+    const reel = document.querySelector(".feature-reel");
+    if (!reel) return;
+    initFeatureReel(reel, reduced2);
+    const switcher = document.getElementById("quick-switch");
+    const open = document.querySelector(".open-switch");
+    const grip = switcher.querySelector(".switch-grip");
+    const strip = document.querySelector(".tool-strip");
+    const marker = () => strip.querySelector("[aria-current] .dock-light");
+    const ease = "cubic-bezier(.16,.78,.26,1)";
+    let drag;
+    let lastLight;
+    const running = /* @__PURE__ */ new Set();
+    function animate(node, frames, duration = 235) {
+      if (!node?.animate || !compact2.matches || reduced2.matches || document.hidden || document.documentElement.dataset.motion === "paused") return;
+      const motion = node.animate(frames, { id: "mobile-stage", duration, easing: ease });
+      running.add(motion);
+      motion.onfinish = motion.oncancel = () => running.delete(motion);
+    }
+    function stop() {
+      for (const motion of running) motion.cancel();
+      running.clear();
+    }
+    open.hidden = false;
+    open.addEventListener("click", () => {
+      switcher.showModal();
+      animate(switcher, [{ transform: "translateY(60%)" }, { transform: "none" }], 260);
+    });
+    switcher.addEventListener("click", (event) => {
+      if (event.target.closest("a,button") || event.target === switcher && event.clientY < switcher.getBoundingClientRect().top) switcher.close();
+    });
+    grip.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button || event.target.closest("button")) return;
+      drag = { top: event.clientY, id: event.pointerId };
+      grip.setPointerCapture(event.pointerId);
+    });
+    grip.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      switcher.style.translate = "0 " + Math.max(0, event.clientY - drag.top) + "px";
+    });
+    function release(event) {
+      if (drag?.id !== event.pointerId) return;
+      const delta = event.clientY - drag.top;
+      drag = null;
+      switcher.style.removeProperty("translate");
+      if (delta > 62 && event.type === "pointerup") switcher.close();
+      else if (delta > 0) animate(switcher, [{ translate: "0 " + delta + "px" }, { translate: "0 0" }]);
+    }
+    grip.addEventListener("pointerup", release);
+    grip.addEventListener("pointercancel", release);
+    switcher.addEventListener("close", () => {
+      drag = null;
+      switcher.style.removeProperty("translate");
+    });
+    window.addEventListener("resize", () => {
+      if (switcher.open && !open.offsetWidth) switcher.close();
+    });
+    window.addEventListener("delavnica:willnavigate", () => {
+      lastLight = compact2.matches && marker()?.getBoundingClientRect();
+      if (switcher.open) switcher.close();
+      stop();
+    });
+    window.addEventListener("delavnica:routechange", ({ detail: { route, previous, swipe } }) => {
+      if (!compact2.matches) return;
+      const light = marker();
+      if (light && lastLight?.width) {
+        const tab = light.getBoundingClientRect();
+        const dx = lastLight.left - tab.left;
+        if (Math.abs(dx) > 1 && Math.abs(dx) < strip.clientWidth && tab.width === lastLight.width) {
+          animate(light, [{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], 207);
+        }
+      }
+      if (swipe) return;
+      const panel = document.querySelector('[data-panel="' + route + '"]');
+      const sign = ROUTE_SEQUENCE.indexOf(route) > ROUTE_SEQUENCE.indexOf(previous) ? 1 : -1;
+      const backdrop = panel.querySelector(".tool-header,.spotlight");
+      const art = panel.querySelector(".tool-art,.is-lit .feature-art");
+      animate(backdrop, [{ translate: "0 5px" }, { translate: "0 0" }]);
+      animate(art, [
+        { translate: sign * 25 + "px 9px", scale: ".89", rotate: sign * 9 + "deg" },
+        { translate: "0 -2px", scale: "1.035", rotate: "-2deg", offset: 0.62 },
+        { translate: "0 0", scale: "1", rotate: "0deg" }
+      ], 415);
+      animate(panel.querySelector(".promo,.launcher-head"), [
+        { translate: "0 9px" },
+        { translate: "0 0" }
+      ], 255);
+      animate(document.querySelector(".tool-strip [aria-current] .nav-art"), [
+        { scale: ".9" },
+        { scale: "1.14", offset: 0.48 },
+        { scale: "1" }
+      ], 265);
+    });
+    document.querySelector(".filters").addEventListener("click", (event) => {
+      if (!event.target.closest("button")) return;
+      stop();
+      for (const card of document.querySelectorAll(".tool-card:not([hidden])")) {
+        animate(card, [{ translate: "0 7px", scale: ".94" }, { translate: "0 0", scale: "1" }]);
       }
     });
-    window.addEventListener("resize", function() {
-      if (gesture && gesture.settling) {
-        finishGesture(gesture);
-      } else {
-        resetGesture();
-      }
+    document.addEventListener("click", (event) => {
+      const refresh = event.target.closest(".promo-next");
+      if (!refresh) return;
+      animate(refresh.querySelector("svg"), [{ rotate: "0deg" }, { rotate: "360deg" }], 450);
+      animate(
+        refresh.previousElementSibling.querySelector(".promo-art"),
+        [{ translate: "10px 0", rotate: "12deg" }, { translate: "0 0", rotate: "0deg" }]
+      );
     });
+    window.addEventListener("delavnica:dragstart", stop);
+    window.addEventListener("delavnica:motionchange", stop);
+    document.addEventListener("visibilitychange", stop);
   }
 
   // src/ui/tool-flight.mjs
@@ -2081,12 +2219,13 @@
   }
   function initToolFlights() {
     if (!Element.prototype.animate) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
+    const compact2 = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
     let candidate;
     let frame;
     let active;
     function enabled() {
-      return !reduced.matches && document.documentElement.dataset.motion !== "paused" && !document.hidden;
+      return !compact2.matches && !reduced2.matches && document.documentElement.dataset.motion !== "paused" && !document.hidden;
     }
     function clearFlight() {
       cancelAnimationFrame(frame);
@@ -2251,14 +2390,14 @@
   ];
   function initWorkspaceMotion() {
     if (!Element.prototype.animate) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced2 = window.matchMedia("(prefers-reduced-motion: reduce)");
     const running = /* @__PURE__ */ new Map();
     let panel = null;
     let list = null;
     let itemCount = 0;
     let reorderFrame = 0;
     function enabled() {
-      return !reduced.matches && !document.hidden && document.documentElement.dataset.motion !== "paused";
+      return !reduced2.matches && !document.hidden && document.documentElement.dataset.motion !== "paused";
     }
     function play(element, name, keyframes, duration, delay = 0) {
       if (!element || !enabled()) return;
@@ -2397,7 +2536,7 @@
     window.addEventListener("delavnica:routechange", reconnect);
     window.addEventListener("delavnica:motionchange", reconnect);
     document.addEventListener("visibilitychange", reconnect);
-    reduced.addEventListener("change", reconnect);
+    reduced2.addEventListener("change", reconnect);
     reconnect();
   }
 
@@ -2521,16 +2660,19 @@
       link.addEventListener("auxclick", (event) => {
         if (event.button === 1) point(link.dataset.route, "clicks");
       });
+      rotate();
       panels.set(tool.id, rotate);
     }
     function visit(id) {
       if (dialog.open) dialog.close();
       if (!panels.has(id)) return;
       point(id, "views");
-      panels.get(id)();
     }
     visit(currentRoute());
-    window.addEventListener("delavnica:routechange", (event) => visit(event.detail.route));
+    window.addEventListener("delavnica:routechange", ({ detail }) => {
+      panels.get(detail.previous)?.();
+      visit(detail.route);
+    });
   }
 
   // src/ui/showtime.mjs
@@ -2546,7 +2688,7 @@
     "image-resizer": ["\u2197", "\u25A3", "\u2199"]
   };
   function initShowtime() {
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
     const brand = document.querySelector(".brand-mark");
     const cup = document.querySelector(".league-cup");
     const cards = [...document.querySelectorAll(".card-art")];
@@ -2556,21 +2698,35 @@
     let turn = 0;
     let timer;
     function enabled() {
-      return !document.hidden && !reduced.matches && document.documentElement.dataset.motion !== "paused";
+      return !document.hidden && !reduced2.matches && document.documentElement.dataset.motion !== "paused";
     }
     function stop(image) {
-      clearTimeout(playing.get(image));
+      clearTimeout(playing.get(image)?.timer);
       playing.delete(image);
-      image.src = image.dataset.poster;
-      delete image.dataset.poster;
+      if (image.dataset.poster) {
+        image.src = image.dataset.poster;
+        delete image.dataset.poster;
+      }
     }
-    function play(image) {
+    async function play(image) {
       if (!image || !enabled() || playing.has(image)) return;
       const rect = image.getBoundingClientRect();
       if (!rect.width || rect.top >= innerHeight || rect.bottom <= 0) return;
+      const take = new Image();
+      const entry = {};
+      playing.set(image, entry);
+      take.src = image.src.replace(/\.(webp|png)$/, "-action.webp");
+      try {
+        await take.decode();
+      } catch {
+        if (playing.get(image) === entry) playing.delete(image);
+        return;
+      }
+      if (playing.get(image) !== entry) return;
+      if (!enabled() || image.closest("[hidden],.toy-out-of-view")) return stop(image);
       image.dataset.poster = image.src;
-      image.src = image.src.replace(/\.(webp|png)$/, "-action.webp");
-      playing.set(image, setTimeout(() => stop(image), 1900));
+      image.src = take.src;
+      entry.timer = setTimeout(() => stop(image), 1900);
     }
     function burst(origin, id) {
       if (!enabled() || !origin?.animate || particles.size >= 24) return;
@@ -2607,7 +2763,9 @@
       const onLauncher = currentRoute() === "overview";
       if (!cup.closest("dialog").open) {
         const subjects = onLauncher ? cards.filter((image) => !image.closest("[hidden],.toy-out-of-view")) : [document.querySelector(".tool-panel:not([hidden]) .tool-art")];
+        const featured = onLauncher && document.querySelector(".feature.is-lit .feature-art");
         if (turn % 7 === 3) play(brand);
+        else if (turn % 3 === 0 && featured?.offsetWidth) play(featured);
         else if (subjects.length) play(subjects[turn % subjects.length]);
         turn++;
       }
@@ -2658,7 +2816,7 @@
       if (currentRoute() !== "overview") play(document.querySelector(".tool-panel:not([hidden]) .tool-art"));
       timer = setTimeout(tick, currentRoute() === "overview" ? 770 : 4350);
     }
-    for (const image of [brand, ...cards, ...document.querySelectorAll(".tool-art")]) {
+    for (const image of [brand, ...cards, ...document.querySelectorAll(".feature-art,.tool-art")]) {
       const target = image.closest("a") || image;
       target.addEventListener("pointerenter", (event) => {
         if (event.pointerType !== "touch") play(image);
@@ -2680,7 +2838,12 @@
       burst(art, tool);
     });
     document.addEventListener("visibilitychange", reset);
-    window.addEventListener("delavnica:routechange", reset);
+    window.addEventListener("delavnica:routechange", ({ detail }) => {
+      reset();
+      if (detail.swipe || !matchMedia("(max-width: 860px)").matches) return;
+      const art = document.querySelector(".tool-panel:not([hidden]) .tool-art");
+      if (art) burst(art, detail.route);
+    });
     window.addEventListener("delavnica:motionchange", reset);
     reset();
     launch();
@@ -3851,6 +4014,7 @@
     initKeyboardShortcuts();
     initMobileInfoRail();
     initSwipeNavigation();
+    initMobileStage();
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();
