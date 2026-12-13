@@ -1439,35 +1439,6 @@ body:has(.main-content.is-swipe-settling) .mobile-info-hint {
         touch-action: pan-y pinch-zoom;
     }
 
-    .main-content.is-swiping,
-    .main-content.is-swipe-settling {
-        overflow-anchor: none;
-    }
-
-    .tool-panel.is-swipe-active {
-        position: relative;
-        z-index: 2;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .tool-panel.is-swipe-target {
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 0;
-        width: 100%;
-        min-height: 100%;
-        pointer-events: none;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .main-content.is-swipe-settling .tool-panel.is-swipe-active,
-    .main-content.is-swipe-settling .tool-panel.is-swipe-target {
-        transition: transform 260ms cubic-bezier(.22, .72, .18, 1);
-    }
-
     .sidebar {
         position: sticky;
         z-index: 45;
@@ -1850,35 +1821,6 @@ body:has(.main-content.is-swipe-settling) .mobile-info-hint {
     .main-content {
         position: relative;
         touch-action: pan-y pinch-zoom;
-    }
-
-    .main-content.is-swiping,
-    .main-content.is-swipe-settling {
-        overflow-anchor: none;
-    }
-
-    .tool-panel.is-swipe-active {
-        position: relative;
-        z-index: 2;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .tool-panel.is-swipe-target {
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 0;
-        width: 100%;
-        min-height: 100%;
-        pointer-events: none;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .main-content.is-swipe-settling .tool-panel.is-swipe-active,
-    .main-content.is-swipe-settling .tool-panel.is-swipe-target {
-        transition: transform 260ms cubic-bezier(.22, .72, .18, 1);
     }
 
     .tool-panel {
@@ -3587,6 +3529,7 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
 /* Compact screens have a stage, a snap reel and an app library. */
 .spotlight, .home-symbol, .open-switch { display: none; }
 .tool-strip { display: contents; }
+.swipe-track { display: contents; }
 
 @media screen and (max-width: 860px),
        screen and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
@@ -3645,13 +3588,27 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
     .main-content { padding: 0; }
     .main-content:has(.spotlight) { isolation: isolate; }
     .main-content:has(.overview-panel:not([hidden])) { touch-action: auto; }
-    .main-content.is-swiping, .main-content.is-swipe-settling { overflow-anchor: none; }
-    .main-content .tool-panel:is(.is-swipe-active,.is-swipe-target) { background: transparent; }
-    .main-content.is-swipe-settling .tool-panel:is(.is-swipe-active,.is-swipe-target) {
-        transition: none;
+    /* Clip at a stationary element. Clipping only body can still enlarge the
+       mobile layout viewport, which moves the fixed dock on rightward drags. */
+    .main-content:is(.is-swiping,.is-swipe-settling) {
+        overflow-x: clip;
+        overflow-anchor: none;
+        touch-action: pan-y pinch-zoom;
     }
-    .main-content .tool-panel.is-swipe-target { inset-inline: auto; position: fixed; margin: 0; }
-    .is-swipe-active, .is-swipe-target { backface-visibility: hidden; }
+    .main-content:is(.is-swiping,.is-swipe-settling) .swipe-track {
+        display: block;
+        position: relative;
+        will-change: transform;
+        pointer-events: none;
+    }
+    .main-content .tool-panel.is-swipe-target {
+        position: absolute;
+        margin: 0;
+        min-height: 0;
+        max-height: 100dvh;
+        overflow: clip;
+        pointer-events: none;
+    }
     .app-shell .overview-panel {
         container: launcher / inline-size;
         position: relative;
@@ -4443,11 +4400,6 @@ html:has(#quick-switch[open]) { overflow: hidden; }
     .text-link > span[aria-hidden="true"],
     .reference-links a > span[aria-hidden="true"] {
         transition: none;
-    }
-
-    .main-content.is-swipe-settling .tool-panel.is-swipe-active,
-    .main-content.is-swipe-settling .tool-panel.is-swipe-target {
-        transition-duration: 1ms;
     }
 
     .mobile-info-hint,

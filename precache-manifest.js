@@ -1,18 +1,18 @@
 "use strict";
 
 self.DELAVNICA_PRECACHE = Object.freeze({
-    "version": "776f80599041179fe38c0da2d20f25a534ec7b171cbea7643c237609d67e6b08",
-    "totalBytes": 17486895,
+    "version": "e2fec01dfbbbe0f44841f026e37671d538019dee02ca9246672ba6b51b85af10",
+    "totalBytes": 17487877,
     "entries": [
         {
             "url": "./agents/index.html",
-            "revision": "6280140b128b1d661b3647828f5c134f789fa369ce59e32329a2846f26a2ce2d",
+            "revision": "b1be2d7f38429b63d7352e6a1170b009811e1fdddd40712fd4165307be175219",
             "size": 27818
         },
         {
             "url": "./assets/css/toolbox.css",
-            "revision": "5ebc02df716897c2335b77461e3f8f73f4fa792058a8bfa13c081bf89e233c09",
-            "size": 139403
+            "revision": "b0aba9e6086357d6acce8a5e78bdb798cd034f38d5374fa811aaa2a7211a6f3a",
+            "size": 138014
         },
         {
             "url": "./assets/icons/apple-touch-icon.png",
@@ -221,8 +221,8 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/js/toolbox-ui.js",
-            "revision": "675a4f9ea949d35aa1fb35c39a250b79cf443c1930f4722c966b6dea32cf0164",
-            "size": 173577
+            "revision": "4be58cba572be77853d3c0d9115ebb61868d7deb3461ee4dc07db07c9799ae0d",
+            "size": 175130
         },
         {
             "url": "./assets/screenshots/delavnica-mobile.png",
@@ -256,13 +256,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/v2/toolbox-ui.js",
-            "revision": "675a4f9ea949d35aa1fb35c39a250b79cf443c1930f4722c966b6dea32cf0164",
-            "size": 173577
+            "revision": "4be58cba572be77853d3c0d9115ebb61868d7deb3461ee4dc07db07c9799ae0d",
+            "size": 175130
         },
         {
             "url": "./assets/v2/toolbox.css",
-            "revision": "5ebc02df716897c2335b77461e3f8f73f4fa792058a8bfa13c081bf89e233c09",
-            "size": 139403
+            "revision": "b0aba9e6086357d6acce8a5e78bdb798cd034f38d5374fa811aaa2a7211a6f3a",
+            "size": 138014
         },
         {
             "url": "./assets/v3/tool-registry.js",
@@ -271,13 +271,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/v3/toolbox-ui.js",
-            "revision": "675a4f9ea949d35aa1fb35c39a250b79cf443c1930f4722c966b6dea32cf0164",
-            "size": 173577
+            "revision": "4be58cba572be77853d3c0d9115ebb61868d7deb3461ee4dc07db07c9799ae0d",
+            "size": 175130
         },
         {
             "url": "./assets/v3/toolbox.css",
-            "revision": "5ebc02df716897c2335b77461e3f8f73f4fa792058a8bfa13c081bf89e233c09",
-            "size": 139403
+            "revision": "b0aba9e6086357d6acce8a5e78bdb798cd034f38d5374fa811aaa2a7211a6f3a",
+            "size": 138014
         },
         {
             "url": "./assets/vendor/README.md",
@@ -1321,13 +1321,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./davcna-stevilka/index.html",
-            "revision": "6d92528b21c1443bb82c52b6a6b607ee306e32166de9ca9a4e70fe0f5fa10bd6",
-            "size": 88497
+            "revision": "960e0788eef837865cdf09aea864b09fbcae84c14bab89950227740768875910",
+            "size": 88546
         },
         {
             "url": "./emso/index.html",
-            "revision": "e7fcffa06ca477ac2559d98d06e95bb30a3b73d0e84cb39ed019ebe43003272b",
-            "size": 88482
+            "revision": "2f57daf163af53bdb81fa0fe9adf03f324725867c34e245093bee5ee468673fe",
+            "size": 88531
         },
         {
             "url": "./fonts/IBMPlexMono-Regular.woff2",
@@ -1356,28 +1356,28 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./image-resizer/index.html",
-            "revision": "85f2539984f05df845d066f808df9a2cc3a6b98c878cdc75febf2c38d50d7984",
-            "size": 88531
+            "revision": "7f94b4814386a10dcbefa9269654fa25a1cc93069de4d595e6dc23e30a055349",
+            "size": 88580
         },
         {
             "url": "./index.html",
-            "revision": "9b222741aaef05cf05ea58a42f6b7133ddd6c081c4d3fb001bb3f5700a40389c",
-            "size": 88368
+            "revision": "d06a77ba131f917e0ad4344a617c1c108925add1312c1ca283f32a07a9cbb31a",
+            "size": 88417
         },
         {
             "url": "./json/index.html",
-            "revision": "c6902fb9f502d6fe30cd6671b4903d4cd001dde7f6e562af61c7dbdf4016591a",
-            "size": 88434
+            "revision": "4f14c2c6cb146bced7276d16c9da91f931fa2c832d63a5c58ee0cf6b757903c1",
+            "size": 88483
         },
         {
             "url": "./jwt-generator/index.html",
-            "revision": "1131afab8deebfc2c1296c1c9d2878979cf93b27acdab7a69e3de66c2b24621d",
-            "size": 88446
+            "revision": "c150a77c847289af18f3821bfbaef54e9123f03240aaf954d2c060265cab4dea",
+            "size": 88495
         },
         {
             "url": "./jwt/index.html",
-            "revision": "ba85d2b63239de0a1e57f7d1aa8c5919eef321cfa3761a350d777305bdb06b97",
-            "size": 88478
+            "revision": "81125a50fee7f3498f1d69e91d840f02cf07f50ad9302a7d8fe8c57855526980",
+            "size": 88527
         },
         {
             "url": "./llms.txt",
@@ -1391,8 +1391,8 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./pdf/index.html",
-            "revision": "a517447c274e42254c2b5aa003abbc7cac6c10a1af1c9c7f9d9a2be7bbd08985",
-            "size": 88561
+            "revision": "9017cd2df53a930c76c2affb494976b44c9017a8fd7e293a7935ce7dac2e8998",
+            "size": 88610
         },
         {
             "url": "./robots.txt",
@@ -1406,18 +1406,18 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./sparkasse-csv-qif/index.html",
-            "revision": "8853485fd326cfd6b456f076fc8931b6509ba00c2dfdca75a853ff71a2d94f81",
-            "size": 88467
+            "revision": "fb9b5749e8f53e5efdee4587cfcfbd34a8ee1e4433f20278c039dac0b2c4b487",
+            "size": 88516
         },
         {
             "url": "./tools.json",
-            "revision": "e52f7d3c1d49fc17b5fd50e6206139f3216d95d5c071c9ecbb27e7a325490990",
+            "revision": "f25b456dd898da216f488ab758ef4acb4fa7c3606f1cb2ab0dd1682042b7040f",
             "size": 18094
         },
         {
             "url": "./xml/index.html",
-            "revision": "b65a67dbc50dbb9ea975a58a79d73d3311dd40325addca228184e84771689920",
-            "size": 88428
+            "revision": "b26153c6ff92d62aa433fc583af0a451a884489cb9ce6ba22fa33d2ebd9216d4",
+            "size": 88477
         },
         {
             "url": "./zasebnost.html",

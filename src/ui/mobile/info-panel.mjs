@@ -223,7 +223,7 @@ export function initMobileInfoRail() {
     });
     window.addEventListener("resize", function () {
         syncInfoGeometry();
-        if (!isMobileInfoViewport()) {
+        if (!isMobileInfoViewport() && (isOpen || gesture)) {
             setOpen(false, false);
         }
     });

@@ -24,6 +24,8 @@ async function observeFrames(page) {
                 if (!ok && state.failures.length < 8) state.failures.push([state.frames, location.pathname, message]);
             };
             check(Math.abs(box.top) < 1, 'floating header');
+            check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+                'drag enlarged the document');
             check(panels.length === (preview ? 2 : 1) && active, 'missing or duplicated screen');
             check(active?.dataset.panel === dock.querySelector('[aria-current]')?.dataset.route, 'route differs from tab');
             if (active) {
@@ -31,6 +33,12 @@ async function observeFrames(page) {
                 check(b.width > 0 && b.bottom > box.bottom && +getComputedStyle(active).opacity === 1, 'empty frame');
                 if (preview) {
                     state.drags++;
+                    if (active.dataset.panel !== 'overview') {
+                        const bar = dock.getBoundingClientRect();
+                        const view = visualViewport;
+                        check(bar.left >= -1 && bar.right <= view.width + 1 &&
+                            bar.bottom <= view.height + 1, 'dock moved outside the visual viewport');
+                    }
                     const p = preview.getBoundingClientRect();
                     const gap = Math.min(Math.abs(b.right - p.left), Math.abs(p.right - b.left));
                     check(gap < 1.1, 'swipe seam ' + gap);
@@ -129,6 +137,68 @@ test('adjacent workspaces stay joined on real drags, reversals, cancellation and
     await expect(page).toHaveURL(/\/json\/$/);
     const audit = await stopFrames(page);
     expect(audit.drags).toBeGreaterThan(4);
+});
+
+test('a long right swipe keeps the dock fixed when the browser toolbar changes height', async ({ page }) => {
+    await page.goto('/image-resizer/');
+    const dock = page.locator('.sidebar');
+    const strip = page.locator('.tool-strip');
+    await expect(dock.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+    const box = await dock.boundingBox();
+    const left = await strip.evaluate(el => el.scrollLeft);
+    const session = await page.context().newCDPSession(page);
+    const move = (type, x) => session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: x == null ? [] : [{ x, y: 145, id: 1 }]
+    });
+    await move('touchStart', 40);
+    for (const x of [70, 140, 200, 300]) await move('touchMove', x);
+    await expect(page.locator('.is-swipe-target')).toHaveAttribute('data-panel', 'jwt-generator');
+    expect(await dock.boundingBox()).toEqual(box);
+    expect(await strip.evaluate(el => el.scrollLeft)).toBe(left);
+    await page.setViewportSize({ width: 390, height: 782 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await move('touchMove', 365);
+    await expect(page.locator('.is-swipe-active')).toBeVisible();
+    expect((await page.locator('.is-swipe-target').boundingBox()).x).toBeCloseTo(-65, 0);
+    expect((await dock.boundingBox()).y).toBeCloseTo(box.y - 62, 0);
+    await move('touchEnd');
+    await expect(page).toHaveURL(/\/jwt-generator\/$/);
+    await expect(dock.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
+});
+
+test('a second gesture grabs the visible position instead of jumping to either endpoint', async ({ page }) => {
+    await page.goto('/emso/');
+    for (const dx of [42, -42]) {
+        const { jump, travel } = await page.evaluate(dx => {
+            const main = document.querySelector('#main-content');
+            const next = document.querySelector('[data-panel="vat"]');
+            function touch(type, x, identifier) {
+                const point = new Touch({ target: main, identifier, clientX: x, clientY: 120 });
+                main.dispatchEvent(new TouchEvent(type, {
+                    bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [point], changedTouches: [point]
+                }));
+            }
+            touch('touchstart', 300, 1);
+            touch('touchmove', 184, 1);
+            touch('touchend', 184, 1);
+            // Freeze partway through the glide for a deterministic handoff.
+            const glide = document.getAnimations().find(a => a.id === 'tool-glide');
+            glide.pause();
+            glide.currentTime = 31;
+            const before = next.getBoundingClientRect().x;
+            touch('touchstart', 180, 2);
+            const grabbed = next.getBoundingClientRect().x;
+            touch('touchmove', 180 + dx, 2);
+            const moved = next.getBoundingClientRect().x;
+            touch('touchmove', 180 + dx * 3, 2);
+            touch('touchend', 180 + dx * 3, 2);
+            return { jump: grabbed - before, travel: moved - before };
+        }, dx);
+        expect(jump).toBeCloseTo(0, 0);
+        expect(travel).toBeCloseTo(dx, 0);
+        await expect(page.locator('.is-swipe-target')).toHaveCount(0);
+        await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', dx > 0 ? 'emso' : 'jwt');
+    }
 });
 
 test('landscape glides account for the side rail on both sides of Home', async ({ page }) => {

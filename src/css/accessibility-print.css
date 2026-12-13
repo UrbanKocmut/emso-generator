@@ -17,11 +17,6 @@
         transition: none;
     }
 
-    .main-content.is-swipe-settling .tool-panel.is-swipe-active,
-    .main-content.is-swipe-settling .tool-panel.is-swipe-target {
-        transition-duration: 1ms;
-    }
-
     .mobile-info-hint,
     .mobile-info-rail {
         transition-duration: 1ms;

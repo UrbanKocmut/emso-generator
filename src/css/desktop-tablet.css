@@ -43,35 +43,6 @@
         touch-action: pan-y pinch-zoom;
     }
 
-    .main-content.is-swiping,
-    .main-content.is-swipe-settling {
-        overflow-anchor: none;
-    }
-
-    .tool-panel.is-swipe-active {
-        position: relative;
-        z-index: 2;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .tool-panel.is-swipe-target {
-        position: absolute;
-        z-index: 1;
-        top: 0;
-        left: 0;
-        width: 100%;
-        min-height: 100%;
-        pointer-events: none;
-        background-color: var(--paper);
-        will-change: transform;
-    }
-
-    .main-content.is-swipe-settling .tool-panel.is-swipe-active,
-    .main-content.is-swipe-settling .tool-panel.is-swipe-target {
-        transition: transform 260ms cubic-bezier(.22, .72, .18, 1);
-    }
-
     .sidebar {
         position: sticky;
         z-index: 45;

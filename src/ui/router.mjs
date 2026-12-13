@@ -38,7 +38,7 @@ export function initToolNavigation() {
     });
 }
 
-function centerActiveToolLink() {
+function centerActiveToolLink(swipe = false) {
     const activeLink = document.querySelector(".tool-nav-link[aria-current='page']");
     const sidebar = activeLink?.closest(".sidebar");
     if (!sidebar) return;
@@ -46,7 +46,14 @@ function centerActiveToolLink() {
     const rail = strip?.clientWidth ? strip : sidebar;
     const clipped = activeLink.offsetLeft < rail.scrollLeft - 1 ||
         activeLink.offsetLeft + activeLink.offsetWidth > rail.scrollLeft + rail.clientWidth + 1;
-    if (rail.scrollWidth > rail.clientWidth && (!strip?.clientWidth || clipped)) {
+    if (swipe === true && clipped && strip?.clientWidth) {
+        // Follow an adjacent swipe by one slot, without recentering the entire dock.
+        const start = activeLink.offsetLeft - 1;
+        const end = activeLink.offsetLeft + activeLink.offsetWidth + 1 - strip.clientWidth;
+        const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            document.documentElement.dataset.motion !== 'paused';
+        strip.scrollTo({ left: start < strip.scrollLeft ? start : end, behavior: animate ? 'smooth' : 'instant' });
+    } else if (rail.scrollWidth > rail.clientWidth && (!strip?.clientWidth || clipped)) {
         const left = activeLink.offsetLeft - (rail.clientWidth - activeLink.offsetWidth) / 2;
         const step = strip?.clientWidth ? activeLink.offsetWidth + parseFloat(getComputedStyle(strip).columnGap) : 1;
         rail.scrollLeft = Math.round(left / step) * step;
@@ -86,7 +93,7 @@ export function renderRoute({ swipe = false, resetScroll = false } = {}) {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
         requestAnimationFrame(() => document.documentElement.classList.remove("is-route-scroll-resetting"));
     }
-    centerActiveToolLink();
+    centerActiveToolLink(swipe);
     const changed = renderedRoute !== route;
     renderedRoute = route;
     const metadata = pages.find(page => page.id === route);
