@@ -107,3 +107,18 @@ test('tool inputs and artifacts never enter service-worker caches or storage', a
         expect(stored.local).toEqual({}); expect(stored.session).toEqual({});
     } finally { await context.close(); }
 });
+
+test('rank persistence is optional and saves only numeric counts by tool', async ({ page }) => {
+    await page.goto('/json/');
+    await page.locator('#json-input').fill('{"private":true}');
+    const open = page.locator('.masthead .league-button');
+    await open.click();
+    await page.locator('#league-persist').check();
+    const rank = await page.evaluate(() => JSON.parse(localStorage.getItem('delavnica.league.v1')));
+    expect(rank).toEqual(Object.fromEntries(tools.map(({id}) => [id, { views: Number(id === 'json'), clicks: 0 }])));
+    await page.reload();
+    await open.click();
+    await expect(page.locator('#league .winner td')).toHaveText(['JSON','2','0','2']);
+    await page.locator('#league-persist').uncheck();
+    expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({});
+});

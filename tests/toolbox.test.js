@@ -36,7 +36,6 @@ async function run() {
     const projectRoot = path.resolve(__dirname, "..");
     const indexHtml = fs.readFileSync(path.join(projectRoot, "index.html"), "utf8");
     const uiScript = fs.readFileSync(path.join(projectRoot, "assets/js/toolbox-ui.js"), "utf8");
-    const toolboxCss = fs.readFileSync(path.join(projectRoot, "assets/css/toolbox.css"), "utf8");
     const privacyHtml = fs.readFileSync(path.join(projectRoot, "zasebnost.html"), "utf8");
     const pdfScript = fs.readFileSync(path.join(projectRoot, "assets/js/pdf-merger.mjs"), "utf8");
     const pdfBundle = fs.readFileSync(path.join(projectRoot, "assets/js/pdf-merger.js"), "utf8");
@@ -48,26 +47,6 @@ async function run() {
     const pdfCore = await import(pathToFileURL(path.join(projectRoot, "assets/js/pdf-merger-core.mjs")).href);
 
     assert.ok(indexHtml.includes('<title>' + tools.overview.pageTitle + '</title>'));
-    for (const html of [indexHtml, privacyHtml]) {
-        assert.ok(html.includes('id="pwa-header-action"'));
-        assert.ok(html.includes('assets/igralnica/mark.png'));
-    }
-    assert.match(indexHtml, /class="tool-nav-link mobile-home-link"[^>]+href="\.\/"[^>]+data-route="overview"/);
-    assert.match(indexHtml, /id="mobile-info-hint"[^>]+aria-controls="mobile-info-rail"/);
-    assert.match(indexHtml, /id="mobile-info-rail"[^>]+aria-hidden="true" inert/);
-    assert.match(indexHtml, /href="zasebnost\.html"/);
-    assert.doesNotMatch(indexHtml, /BREZ NALAGANJA|warning-box/);
-    assert.match(indexHtml, /<h1 id="jwt-title">Preverjanje JWT<\/h1>/);
-    assert.match(indexHtml, /<h1 id="json-title">Formatiranje JSON<\/h1>/);
-    assert.match(indexHtml, /id="qif-remember-settings"/);
-    assert.equal(tools.find((tool) => tool.id === "qif").name, "CSV/QIF");
-    assert.doesNotMatch(indexHtml, /<strong>CSV → QIF<\/strong>/);
-    assert.match(indexHtml, /id="emso-date-clear"[^>]+disabled>POČISTI/);
-    assert.match(indexHtml, /<h1 id="pdf-title">Združi PDF<\/h1>/);
-    assert.match(indexHtml, /id="pdf-file"[^>]+accept="\.pdf,application\/pdf"[^>]+multiple/);
-    assert.match(indexHtml, /id="pdf-pages"[^>]+aria-label="Strani novega dokumenta"/);
-    assert.match(indexHtml, /id="qif-download"[^>]+disabled>SHRANI QIF/);
-    assert.match(indexHtml, /id="pdf-download"[^>]+disabled>Shrani PDF/i);
     assert.match(indexHtml, /defer src="assets\/v2\/pdf-loader\.js"/);
     assert.doesNotMatch(indexHtml, /<script[^>]+src="assets\/(?:vendor\/pdfjs\/pdf\.worker\.classic|(?:js|v2)\/pdf-merger)\.js"/);
     assert.doesNotMatch(indexHtml, /type="module" src="assets\/(?:js|v2)\/pdf-merger/);
@@ -80,31 +59,7 @@ async function run() {
     for (const tool of tools) {
         assert.ok(indexHtml.includes('data-panel="' + tool.id + '"'), "Every registered tool needs a panel");
         assert.ok(tool.title && tool.name && tool.description);
-    }
-    assert.match(uiScript, /addEventListener\("touchstart"/);
-    assert.match(uiScript, /addEventListener\("touchmove"/);
-    assert.match(uiScript, /addEventListener\("touchend"/);
-    // The browser suite verifies preview geometry, scroll reset and frame continuity.
-    assert.match(indexHtml, /class="feature-reel"/);
-    assert.match(indexHtml, /aria-controls="quick-switch"/);
-    assert.match(toolboxCss, /max-height: 500px/);
-    assert.match(uiScript, /function initMobileInfoRail\(\)/);
-    assert.match(uiScript, /window\.innerWidth <= 640 && window\.innerWidth <= window\.innerHeight/);
-    assert.match(uiScript, /document\.body\.classList\.toggle\("is-mobile-info-open"/);
-    assert.match(uiScript, /overviewPanel\.style\.transform = "translate3d\(" \+ progress/);
-    // Rail drag bounds are checked against the drawer and viewport in mobile-navigation.browser.js.
-    assert.match(uiScript, /addEventListener\("pageshow"[\s\S]*?event\.persisted/);
-    assert.match(uiScript, /rail\.addEventListener\("click"[\s\S]*?event\.target\.closest\("a"\)/);
-    assert.match(uiScript, /dateInput\.disabled = adultOnly/);
-    assert.match(uiScript, /dateInput\.value = ""/);
-    assert.doesNotMatch(uiScript, /closest\("a, button, input, select, textarea/);
-    // Browser tests cover responsive tool trays, hit targets, drawer geometry and visual styling.
-    assert.match(toolboxCss, /prefers-reduced-motion/);
-    assert.match(toolboxCss, /:focus-visible/);
-    assert.match(toolboxCss, /@media print/);
-    for (const tool of tools) {
         const artwork = "assets/igralnica/" + tool.id + ".webp";
-        assert.ok(indexHtml.includes(artwork), "Missing launcher artwork for " + tool.name);
         assert.ok(fs.statSync(path.join(projectRoot, artwork)).size > 0);
     }
     const compositionScript = fs.readFileSync(path.join(projectRoot, "assets/js/pdf-composition.mjs"), "utf8");

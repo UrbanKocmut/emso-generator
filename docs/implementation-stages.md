@@ -51,11 +51,7 @@ Implementation starts from revision `5c369f3`. The existing untracked
   the frozen `5c369f3` release fixture, explicit update activation and retention
   of unsaved input before activation. Privacy checks inspect network, URLs,
   storage and cache entries for user content.
-- The original 42 full-page screenshots remain as evidence; 42 separate
-  workspace comparisons gate the controls without treating new help as a
-  regression. Nine breakpoint tests and the original mobile/PDF harness also
-  pass. Existing CSS blocks preserve their original order and contents; help
-  styles are appended separately.
+- At this stage the visual checks covered the workspaces, help styles and mobile breakpoints. The screenshot baselines and UI harness have since been retired. See the README for current checks.
 
 ## Release handoff — not performed locally
 
@@ -79,8 +75,7 @@ Search Console was reached but requires Google sign-in.
   consecutive/reversed/cancelled swipes, navigation during settling, vertical
   scroll arbitration, orientation changes, the information panel, retained PDF
   edits and native saving/sharing on both platforms.
-- Run the checked workflow on GitHub's Linux runner; local Windows screenshot
-  comparisons do not establish a successful Linux CI run. Also smoke-test
+- Run the checked workflow on GitHub's Linux runner. Also smoke-test
   registration and cancellation in a browser exposing the current native
   `document.modelContext` API; mocked contract tests do not certify that host.
 - Before release, verify Pages uses `.github/workflows/pages.yml`, with Source

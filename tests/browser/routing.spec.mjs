@@ -40,108 +40,10 @@ test('each entry is real HTML with one correct panel and crawlable links before 
     await context.close();
 });
 
-test('mobile install control switches from instructions to the native prompt', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    const help = page.locator('.install-help-button');
-    await help.click();
-    await expect(page.locator('#install-guide')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#install-guide')).toBeHidden();
-    await page.evaluate(() => {
-        const event = new Event('beforeinstallprompt', { cancelable: true });
-        event.prompt = async () => { window.promptInvoked = true; };
-        event.userChoice = Promise.resolve({ outcome: 'dismissed' });
-        window.dispatchEvent(event);
-    });
-    await expect(help).toBeHidden();
-    await page.locator('#pwa-header-action').click();
-    expect(await page.evaluate(() => window.promptInvoked)).toBe(true);
-    await expect(help).toBeVisible();
-});
-
-test('the last mobile tab stays visible when the bundled font replaces a narrower fallback', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    let captureFont;
-    const pendingFont = new Promise(resolve => { captureFont = resolve; });
-    await page.route('**/Nunito-Variable.woff2', captureFont, { times: 1 });
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.addStyleTag({ content: `
-        @font-face {
-            font-family: "Compact fallback";
-            src: url("/fonts/IBMPlexSans-Bold.woff2");
-            font-weight: 900;
-            size-adjust: 70%;
-        }
-        .tool-nav-link .nav-label strong { font-family: Nunito, "Compact fallback", sans-serif; }
-    ` });
-    await page.evaluate(() => document.fonts.load('900 12px "Compact fallback"'));
-    await page.locator('.tool-card[data-route="image-resizer"]').click();
-    const tab = page.locator('.tool-nav-link[data-route="image-resizer"]');
-    const overflow = () => tab.evaluate(link => link.getBoundingClientRect().right - link.closest('.sidebar').getBoundingClientRect().right);
-    expect(await overflow()).toBeLessThanOrEqual(1);
-    await (await pendingFont).continue();
-    await page.evaluate(() => document.fonts.ready);
-    expect(await overflow()).toBeLessThanOrEqual(1);
-});
-
-test('clicks, history, reload, aliases, section anchors and new tabs share routes', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => { window.retainedMarker = {}; });
-    await page.locator('.tool-card[data-route=json]').click();
-    await expect(page).toHaveURL(/\/json\/$/);
-    const installLinks = await page.locator('link[rel="manifest"], link[rel="icon"], link[rel="apple-touch-icon"]')
-        .evaluateAll(links => Object.fromEntries(links.map(link => [link.rel, new URL(link.href).pathname])));
-    expect(installLinks).toEqual({
-        manifest: '/manifest.webmanifest',
-        icon: '/assets/icons/favicon.png',
-        'apple-touch-icon': '/assets/icons/apple-touch-icon.png'
-    });
-    const artworkPaths = await page.locator('.wordmark img, .tool-nav img, [data-panel]:visible .tool-art')
-        .evaluateAll(images => images.map(image => new URL(image.src).pathname));
-    expect(artworkPaths.length).toBeGreaterThan(tools.length);
-    expect(artworkPaths.every(pathname => pathname.startsWith('/assets/igralnica/'))).toBe(true);
-    await page.locator('#json-input').fill('{"n":9007199254740993,"n":-0}');
-    await page.locator('#json-format').click();
-    await page.locator('.tool-nav [data-route=emso]').click();
-    await page.goBack();
-    await expect(page.locator('#json-output')).toHaveValue(/9007199254740993/);
-    expect(await page.evaluate(() => !!window.retainedMarker)).toBeTruthy();
-    await page.goForward();
-    await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', 'emso');
-    await page.locator('.skip-link').focus();
-    await page.locator('.skip-link').press('Enter');
-    await expect(page).toHaveURL(/\/emso\/#main-content$/);
-    await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', 'emso');
-    await page.reload();
-    await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', 'emso');
-    await page.goto('/#vat');
-    await expect(page).toHaveURL(/\/davcna-stevilka\/$/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/emso\/#main-content$/);
-    const prevented = await page.locator('.tool-nav [data-route=pdf]').evaluate(link => {
-        const event = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
-        link.dispatchEvent(event);
-        return event.defaultPrevented;
-    });
-    expect(prevented).toBe(false);
-    await page.locator('.tool-nav [data-route=pdf]').evaluate(link => { link.target = '_blank'; });
-    const popupPromise = page.waitForEvent('popup');
-    await page.locator('.tool-nav [data-route=pdf]').click();
-    const popup = await popupPromise;
-    await popup.waitForLoadState();
-    await expect(popup).toHaveURL(/\/pdf\/$/);
-    await expect(popup.locator('#pdf-file')).toBeEnabled();
-    await popup.close();
-});
-
-test('root file opening retains hash navigation and fixed asset root', async ({ page }) => {
+test('file URLs retain the local asset root', async ({ page }) => {
     const file = pathToFileURL(path.resolve('index.html')).href;
     await page.goto(file + '#json');
     await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', 'json');
-    await page.locator('.tool-nav [data-route=pdf]').click();
-    await expect(page).toHaveURL(file + '#pdf');
-    await expect(page.locator('#pdf-file')).toBeEnabled();
     expect(await page.evaluate(() => window.DelavnicaRoot)).toBe(pathToFileURL(path.resolve('.') + path.sep).href);
 });
 

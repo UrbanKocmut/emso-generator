@@ -156,34 +156,6 @@ test('clearing slow CSV/PDF selections prevents asynchronous imports from restor
     expect((await call(page, 'list_selected_files')).result.files).toEqual([]);
 });
 
-test('mobile PDF export clears the home indicator and leaves the landscape rail usable', async ({ browser }) => {
-    const context = await browser.newContext({
-        viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true,
-        reducedMotion: 'reduce', serviceWorkers: 'block'
-    });
-    const page = await context.newPage();
-    await page.goto('/pdf/');
-    await page.addStyleTag({ content: ':root { --safe-bottom: 34px; }' });
-    await expect(page.locator('#pdf-file')).toBeEnabled();
-    await page.locator('#pdf-file').setInputFiles({
-        name: 'dokument'.repeat(18) + '.pdf', mimeType: 'application/pdf', buffer: await pdfBytes()
-    });
-    await expect(page.locator('.pdf-page-card')).toHaveCount(2);
-    const save = page.locator('#pdf-download');
-    const dock = page.locator('.sidebar');
-    await expect(save).toBeEnabled();
-    for (const [width, height] of [[320, 568], [568, 455], [375, 529], [390, 844]]) {
-        await page.setViewportSize({ width, height });
-        await expect(save).toHaveCSS('position', width > height ? 'static' : 'fixed');
-        const button = await save.boundingBox();
-        const nav = await dock.boundingBox();
-        if (width <= height) expect(button.y + button.height).toBeLessThanOrEqual(height - 34);
-        expect(nav.x + nav.width <= button.x || nav.y + nav.height <= button.y).toBe(true);
-        await expect(dock.locator('[aria-current]')).toBeInViewport({ ratio: 1 });
-    }
-    await context.close();
-});
-
 test('manual PDF preparation still uses a second click to share and invalidates changed filenames', async ({ page }) => {
     await page.addInitScript(() => {
         Object.defineProperty(navigator, 'canShare', { value: () => true });

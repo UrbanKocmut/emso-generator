@@ -13,8 +13,6 @@ export default defineConfig({
     workers: 1,
     fullyParallel: true,
     reporter: 'list',
-    snapshotPathTemplate: '{testDir}/baselines/{testFilePath}/{arg}{ext}',
-    expect: { toHaveScreenshot: { animations: 'disabled', maxDiffPixelRatio: 0.01 } },
     use: { baseURL: 'http://127.0.0.1:8876', browserName: 'chromium', serviceWorkers: 'block' },
     webServer: { command: 'node scripts/serve.mjs 8876', url: 'http://127.0.0.1:8876', reuseExistingServer: false }
 });

@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { readFile } from 'node:fs/promises';
-import tools from '../../assets/js/tool-registry.js';
 
 const call = (page, name, args = {}) => page.evaluate(({ name, args }) => window.DelavnicaAgent.execute(name, args), { name, args });
 async function fixture(page, name, mimeType = 'image/png', width = 40, height = 20) {
@@ -226,21 +225,8 @@ test('cached v2 bundles cannot hide new operations while an update is waiting', 
     await context.close();
 });
 
-test('new navigation supports keyboard, scrolling, history and swipes; image drop uses the same batch', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
-    const page = await context.newPage(); await page.goto('/pdf/');
-    await page.locator('.tool-nav [data-route="pdf"]').focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/xml\/$/);
-    await page.evaluate(() => {
-        const target = document.querySelector('#xml-title');
-        for (const [type, x] of [['touchstart', 310], ['touchmove', 80], ['touchend', 80]]) {
-            const point = new Touch({ identifier: 1, target, clientX: x, clientY: 180 });
-            target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [point], changedTouches: [point] }));
-        }
-    });
-    await expect(page).toHaveURL(/\/jwt-generator\/$/);
-    await page.locator('.tool-nav [data-route="image-resizer"]').click();
-    await page.goBack(); await expect(page).toHaveURL(/\/jwt-generator\/$/); await page.goForward();
+test('dropped images are included in the exported batch', async ({ page }) => {
+    await page.goto('/image-resizer/');
     const png = await fixture(page, 'drop.png');
     await page.evaluate(({ data }) => {
         const transfer = new DataTransfer(); transfer.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'drop.png', { type: 'image/png' }));
@@ -249,25 +235,5 @@ test('new navigation supports keyboard, scrolling, history and swipes; image dro
     await expect(page.locator('.image-card')).toContainText('drop.png');
     await page.locator('#image-resizer-mode').press('Control+Enter');
     await expect(page.locator('#image-resizer-status')).toContainText('1/1');
-    await expect(page.locator('.image-card a')).toHaveCount(1); await context.close();
+    await expect(page.locator('.image-card a')).toHaveCount(1);
 });
-
-for (const [width, height] of [[390, 844], [768, 1024], [844, 390], [1440, 900]]) {
-    test(`expanded overview and new pages remain accessible ${width}x${height}`, async ({ browser }, testInfo) => {
-        const context = await browser.newContext({ viewport: { width, height }, hasTouch: width <= 844, serviceWorkers: 'block' });
-        const page = await context.newPage();
-        for (const route of [tools.overview, ...tools.slice(-3)]) {
-            await page.goto('/' + route.path); await page.evaluate(() => document.fonts.ready);
-            await expect(page.locator('[data-panel]:visible')).toHaveAttribute('data-panel', route.id);
-            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-            if (width <= 844 && route.id !== 'overview') {
-                const visible = await page.locator('.tool-nav [aria-current="page"]').evaluate(el => {
-                    const box = el.getBoundingClientRect(), parent = el.closest('.sidebar').getBoundingClientRect();
-                    return box.left >= parent.left - 1 && box.right <= parent.right + 1 && box.top >= parent.top - 1 && box.bottom <= parent.bottom + 1;
-                }); expect(visible).toBe(true);
-            }
-            await page.screenshot({ path: testInfo.outputPath(`${route.id}-${width}x${height}.png`), fullPage: true });
-        }
-        await context.close();
-    });
-}

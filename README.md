@@ -40,9 +40,8 @@ Edit source files, not generated outputs:
 - Styles: `src/css/*.css`. The Igralnica shell and tool styles build on the responsive layouts. Accessibility and print rules load last. The assembly order is in `scripts/assemble-site.mjs`.
 - PDF composition: `assets/js/pdf-composition.mjs`; thumbnail/workspace UI: `assets/js/pdf-merger.mjs`.
 - Operations and schemas: `src/operations/`; controller integration and WebMCP: `src/ui/services.mjs`.
-- Generated: root/tool/agent HTML, `robots.txt`, `sitemap.xml`, `llms.txt`, `tools.json`, `assets/css/toolbox.css`, `assets/js/toolbox-ui.js`, `assets/js/pdf-merger.js`, compatibility copies in `assets/v2/` and `assets/v3/`, the fflate license and `precache-manifest.js`. All are checked by `build:check`.
+- Generated: root/tool/agent HTML, `robots.txt`, `sitemap.xml`, `llms.txt`, `tools.json`, `assets/css/toolbox.css`, `assets/js/toolbox-ui.js`, `assets/js/pdf-merger.js`, compatibility copies in `assets/v2/`, `assets/v3/` and `assets/v4/`, the fflate license and `precache-manifest.js`. All are checked by `build:check`.
 
-Browser checks cover the launcher and all nine tools at mobile, tablet and desktop widths. Windows CI compares the Igralnica visual references with pinned Chromium. The original full-page screenshots remain under `tests/browser/baseline-pages/`.
 There is no plugin system or runtime framework.
 
 ## Artwork, motion and sound
@@ -61,7 +60,7 @@ npm run build
 
 The optional `save` pass makes editable .blend files. Each Blender command accepts specific asset names after the mode, e.g. `-- draft emso vat` for two quick previews. Scenes and intermediate frames go to `scripts/art/output/`. The packer checks every motion frame for clipping, exports PNG install icons from the logo and writes `assets/igralnica/<id>.webp` and `<id>-action.webp`. The logo poster uses `mark.png`.
 
-The installed app animates the mark on entry. Tapping or pressing a key skips it. Reduced motion and the pause button stop playback. `src/ui/sound.mjs` synthesizes short per-tool sounds locally on deliberate interactions. Muting stores only the mute preference.
+The installed app animates the mark on entry. Tapping or pressing a key skips it. Reduced motion and the pause button stop playback. `src/ui/sound.mjs` synthesizes per-tool sounds locally on taps, clicks and completed swipes. It resumes interrupted playback and uses locally generated WAV clips when Web Audio is unavailable. Muting stores only the mute preference.
 
 Promotions link directly to other tools in the same app. The leaderboard awards one point for each tool view and an additional point for each click on its promotion. Scores live in the current document by default. Opting in stores only two counters per tool in this browser. Unchecking the option removes the saved scores. There is no remote scoreboard or third-party ad code.
 
@@ -84,13 +83,13 @@ Run `npm run preview` (or `serve.cmd`) and open `http://127.0.0.1:8765/`. This u
 
 To use another port, run `npm run preview -- 8766` or `serve.cmd 8766`. Stop the server with `Ctrl+C`.
 
-For browser regressions, open `/tests/mobile-navigation.html` on the preview server and click **Run checks**. The checks use real page layout and touch handlers in portrait, landscape, and tablet-sized iframes, verify registry navigation, and import/render a synthetic local PDF using the actual PDF engines. Use a fresh preview port after runtime edits to avoid testing an older service-worker cache; also check native finger swipes on a mobile device. `npm run test:browser` also runs this harness automatically, plus routing, AI operations, real-file artifacts, reduced-motion/orientation and offline upgrade tests. `npm test` runs the core, controller, discovery and offline-infrastructure regressions. Physical Android Chrome and iOS Safari checks remain a release step.
+`npm test` checks processing, file handling, discovery and offline infrastructure. `npm run test:browser` checks tool operations, files, sound, privacy, installability and offline upgrades. Review layout, motion and navigation directly on the finished site. Use a fresh preview port to avoid an older service worker during local checks.
 
 ## Public pages and local agent API
 
 The build emits `/`, `/emso/`, `/davcna-stevilka/`, `/jwt/`, `/json/`, `/sparkasse-csv-qif/`, `/pdf/`, `/xml/`, `/jwt-generator/`, `/image-resizer/` and English documentation at `/agents/`. Each tool entry has real HTML, metadata and navigation. The router preserves original hashes and root `file://` opening. Unknown paths remain missing pages. The launcher uses a responsive filterable grid. Tool navigation scrolls horizontally in a bottom dock on portrait phones and across the top on tablets. In short mobile landscape windows the tool rail scrolls vertically.
 
-New HTML loads the expanded UI, registry and styles through generated `assets/v3/` compatibility paths; unchanged loaders retain `assets/v2/`. Original public asset URLs and v2 copies remain available. This prevents previous service workers (which ignore query strings) from combining new deep-link HTML with old scripts while existing tabs await an explicit update.
+New pages load the UI with its bundled tool registry from `assets/v4/`, styles from `assets/v3/` and loaders from `assets/v2/`. Older asset URLs remain available while installed copies wait for an explicit update. The service worker rejects empty resources before accepting a new offline version.
 
 Read `/agents/` and `/tools.json` for the versioned schemas, limits, examples, error codes, local file lifecycle and bounded artifact reads. `window.DelavnicaAgent.execute(name, input, { signal })` and optional `document.modelContext.registerTool` registrations use the same adapter as manual controls. Runtime dependencies, files and processing remain local. Processing never triggers saving/sharing automatically.
 
