@@ -28,7 +28,7 @@ The production site has no remote runtime dependency or server component; GitHub
 
 ## Adding a tool
 
-1. Add display metadata to `assets/js/tool-registry.js` and a square transparent tool illustration at `assets/igralnica/<id>.webp`. Navigation, launcher tiles and workspace headings share that illustration.
+1. Add display metadata to `assets/js/tool-registry.js`, including a filter group, related tool and promotional copy. Add a palette in `src/css/launcher.css`, a diagram in `src/html/illustrations.mjs`, and the two square transparent WebP assets described below.
 2. Add its `data-panel` partial to `src/html/panels/`, preserving existing markup and CSS conventions.
 3. Put processing in DOM-independent functions, either in `toolbox-core.js` or a small focused file when warranted. Wire controls in `src/ui/tools/` or the lazy `assets/js/pdf-merger.mjs` controller.
 4. Add behavior tests, then run `npm run build` and `npm test`. Add a manifest shortcut only if the new tool needs an operating-system shortcut; these are intentionally curated separately.
@@ -44,6 +44,26 @@ Edit source files, not generated outputs:
 
 Browser checks cover the launcher and all nine tools at mobile, tablet and desktop widths. Windows CI compares the Igralnica visual references with pinned Chromium. The original full-page screenshots remain under `tests/browser/baseline-pages/`.
 There is no plugin system or runtime framework.
+
+## Artwork, motion and sound
+
+The nine tools, trophy and star logo are original Blender scenes. They share a Cycles lighting rig in `scripts/art/studio.py`. Each prop has independent keyframed parts. The browser uses a transparent poster and a 42-frame, 24 fps WebP action. The service worker caches both for offline use. The posters, clips and PNG icons are checked in, so normal builds need only Node.
+
+To edit or regenerate the art, use Blender 5.3 and a Python environment with Pillow and animated WebP support. From the repository root run these commands with Blender on your PATH.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 --python scripts/art/render.py -- save
+blender -b --factory-startup --python-exit-code 1 --python scripts/art/render.py -- poster
+blender -b --factory-startup --python-exit-code 1 --python scripts/art/render.py -- motion
+python scripts/art/pack.py
+npm run build
+```
+
+The optional `save` pass makes editable .blend files. Each Blender command accepts specific asset names after the mode, e.g. `-- draft emso vat` for two quick previews. Scenes and intermediate frames go to `scripts/art/output/`. The packer checks every motion frame for clipping, exports PNG install icons from the logo and writes `assets/igralnica/<id>.webp` and `<id>-action.webp`. The logo poster uses `mark.png`.
+
+The installed app animates the mark on entry. Tapping or pressing a key skips it. Reduced motion and the pause button stop playback. `src/ui/sound.mjs` synthesizes short per-tool sounds locally on deliberate interactions. Muting stores only the mute preference.
+
+Promotions link directly to other tools in the same app. The leaderboard awards one point for each tool view and an additional point for each click on its promotion. Scores live in the current document by default. Opting in stores only two counters per tool in this browser. Unchecking the option removes the saved scores. There is no remote scoreboard or third-party ad code.
 
 ## Correctness references
 
@@ -68,7 +88,7 @@ For browser regressions, open `/tests/mobile-navigation.html` on the preview ser
 
 ## Public pages and local agent API
 
-The build emits `/`, `/emso/`, `/davcna-stevilka/`, `/jwt/`, `/json/`, `/sparkasse-csv-qif/`, `/pdf/`, `/xml/`, `/jwt-generator/`, `/image-resizer/` and English documentation at `/agents/`. Each tool entry has real HTML, metadata and navigation. The router preserves original hashes and root `file://` opening. Unknown paths remain missing pages. The launcher uses a responsive tile grid. Within each tool, the navigation scrolls horizontally on phones and tablets and vertically in mobile landscape.
+The build emits `/`, `/emso/`, `/davcna-stevilka/`, `/jwt/`, `/json/`, `/sparkasse-csv-qif/`, `/pdf/`, `/xml/`, `/jwt-generator/`, `/image-resizer/` and English documentation at `/agents/`. Each tool entry has real HTML, metadata and navigation. The router preserves original hashes and root `file://` opening. Unknown paths remain missing pages. The launcher uses a responsive filterable grid. Tool navigation scrolls horizontally in a bottom dock on portrait phones and across the top on tablets. In short mobile landscape windows the tool rail scrolls vertically.
 
 New HTML loads the expanded UI, registry and styles through generated `assets/v3/` compatibility paths; unchanged loaders retain `assets/v2/`. Original public asset URLs and v2 copies remain available. This prevents previous service workers (which ignore query strings) from combining new deep-link HTML with old scripts while existing tabs await an explicit update.
 

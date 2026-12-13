@@ -108,4 +108,6 @@ export function initRouter() {
     fromLocation();
     // The bundled font can widen the tab strip after the initial route is visible.
     document.fonts.ready.then(centerActiveToolLink);
+    // On phones, adding PDF pages gives the export action a slot beside the dock.
+    new ResizeObserver(centerActiveToolLink).observe(document.querySelector('.sidebar'));
 }

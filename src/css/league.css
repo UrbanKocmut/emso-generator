@@ -1,0 +1,122 @@
+.crown {
+    display: inline-flex;
+    position: absolute;
+    bottom: clamp(24px, 2.45vw, 36px);
+    left: clamp(72px, 6vw, 94px);
+    align-items: center;
+    gap: 3px;
+    font-weight: 1000;
+    font-size: 13px;
+    line-height: 1;
+    background: linear-gradient(160deg, #fff5a8, #ffbd23);
+    box-shadow: var(--lip);
+    border-radius: 30px;
+    padding: 5px 9px;
+    color: #552809;
+}
+.crown svg { width: 18px; fill: currentColor; }
+@media (max-width: 860px), (max-width: 1000px) and (min-height: 740px) {
+    .crown { inset: 9px auto auto 9px; padding: 5px; font-size: 10px; }
+    .crown svg { width: 14px; }
+    .overview-grid .tool-card:nth-last-child(1 of :not([hidden])) .crown { left: auto; right: 12px; top: auto; bottom: 10px; }
+}
+.promo {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+    min-width: 0;
+    margin: 14px 0 20px;
+    border-radius: 18px;
+    background: #1d1938;
+    border: var(--line);
+    overflow: hidden;
+}
+.promo a {
+    display: flex;
+    min-height: 65px;
+    min-width: 0;
+    flex: 1;
+    gap: 15px;
+    align-items: center;
+    padding: 3px 12px 3px 16px;
+    color: var(--ink);
+    text-decoration: none;
+    background: radial-gradient(ellipse 180px 110px at 1% 75%, var(--tone) -56%, transparent);
+}
+.promo :focus-visible { outline-offset: -3px; }
+.promo-art { width: 57px; height: 57px; object-fit: contain; filter: drop-shadow(0 3px 3px #0004); }
+.promo-copy { font-size: 15px; color: #d3cee9; line-height: 1.3; }
+.promo-copy strong { margin-right: 5px; font-size: 18px; font-weight: 950; letter-spacing: -.03em; color: white; }
+.promo-copy small {
+    display: inline-block;
+    margin-right: 11px;
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: .11em;
+    vertical-align: middle;
+}
+.promo-action {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 15px;
+    font-weight: 850;
+    color: var(--accent);
+    margin-left: auto;
+}
+.promo-action svg { width: 19px; }
+.promo-next {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 0;
+    border-left: var(--line);
+    background: transparent;
+    height: 40px;
+    width: 50px;
+    color: var(--muted);
+}
+.promo-next:hover { color: #fff; }
+#league { width: min(475px, calc(100% - 24px)); text-align: center; padding: 18px 24px; }
+.league-cup { display: block; margin: auto; }
+#league h2 { margin: 0; }
+#league p { margin: 0 auto 12px; color: #e4dff7; font-size: 14px; max-width: 40ch; line-height: 1.4; }
+#league table { width: 100%; text-align: right; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#league :is(th,td) { padding: 5px; border-bottom: var(--line); }
+#league th { font-size: 12px; font-weight: 750; color: var(--muted); }
+#league :is(th,td):first-child { text-align: left; }
+#league td:last-child { color: #ffe189; font-weight: 950; }
+#league a { display: flex; gap: 9px; align-items: center; font-weight: 900; text-decoration: none; }
+#league a::before { content: attr(data-rank); color: var(--muted); font-weight: 700; font-size: 13px; width: 1em; }
+#league a:hover { color: var(--accent); }
+#league .winner { background: linear-gradient(90deg, #ffe3780f, #febe4521); }
+#league .winner a::before { color: #ffdb77; }
+#league img { object-fit: contain; }
+.save-league { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 0 6px; cursor: pointer; font-size: 14px; }
+.save-league input { width: 18px; height: 18px; accent-color: var(--accent); }
+#league .league-note { margin-bottom: 0; color: var(--muted); font-size: 12px; }
+@media (max-width: 1000px) {
+    .promo-copy span { display: block; }
+    .promo a { gap: 10px; padding-block: 6px; }
+}
+@media (max-width: 640px) {
+    .promo { margin: 10px 0 14px; gap: 0; border-radius: 16px; }
+    .promo a { min-height: 60px; padding: 8px; gap: 8px; }
+    .promo-copy { font-size: 12px; }
+    .promo-art { width: 44px; height: 44px; }
+    .promo-copy strong { font-size: 15px; }
+    .promo-copy small { margin-right: 5px; font-size: 9px; }
+    .promo-action { font-size: 0; gap: 0; }
+    .promo-next { width: 42px; }
+    #league { padding: 14px; }
+    #league td { font-size: 14px; }
+    #league a { gap: 5px; }
+    #league :is(th,td) { padding: 5px 3px; }
+}
+@media (max-height: 750px) {
+    .league-cup { width: 46px; height: 46px; }
+}
+@media print { .promo, .sky, .league-button, .filters { display: none; } }

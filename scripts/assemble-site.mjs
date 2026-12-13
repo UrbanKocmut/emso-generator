@@ -1,13 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import tools from '../assets/js/tool-registry.js';
 import { help } from '../src/html/help.mjs';
+import { backdrop } from '../src/html/illustrations.mjs';
 import { structuredData, PUBLIC_ORIGIN } from '../src/metadata.mjs';
 import { OPERATIONS, API_VERSION, LIMITS, ERROR_CODES } from '../src/operations/catalog.mjs';
 
 export const cssSources = [
     'shared', 'desktop-tablet', 'mobile-landscape', 'standalone', 'mobile-standalone',
-    'help', 'new-tools', 'igralnica', 'igralnica-tools', 'igralnica-motion',
-    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'accessibility-print'
+    'help', 'new-tools', 'igralnica', 'launcher', 'igralnica-tools', 'league', 'igralnica-motion',
+    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'phone-dock', 'accessibility-print'
 ];
 const read = async path => (await readFile(new URL('../' + path, import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -20,8 +21,31 @@ export function navigation() {
     return tools.map(tool => `<a class="tool-nav-link" href="${tool.path}" data-route="${tool.id}" aria-label="${escapeHtml(tool.title)}">${artwork(tool, 'nav-art', 42)}<span class="nav-label"><strong>${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.subtitle)}</small></span></a>`).join('');
 }
 
+const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+const orbit = '<span class="orbit" aria-hidden="true"><i></i><i></i><i></i></span>';
 export function cards() {
-    return tools.map(tool => `<a class="tool-card" href="${tool.path}" data-route="${tool.id}" aria-label="${escapeHtml(tool.title)}">${artwork(tool, 'card-art', 320)}<span class="card-label"><strong class="card-title">${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.subtitle)}</small></span></a>`).join('');
+    return tools.map(tool => `<a class="tool-card" href="${tool.path}" data-route="${tool.id}" data-group="${tool.group}" aria-label="${escapeHtml(tool.title)}">
+        ${orbit}${artwork(tool, 'card-art', 320)}
+        <span class="card-label"><strong class="card-title">${escapeHtml(tool.name)}</strong><small>${escapeHtml(tool.caption)}</small></span>
+        <span class="card-arrow">${arrow}</span>
+        <span class="crown" hidden title="Prvo mesto na lestvici">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 2 6l6 4 4-7 4 7 6-4-2 11ZM5 19h14v2H5Z"/></svg> #1
+        </span>
+    </a>`).join('');
+}
+
+function promotion(tool) {
+    const rival = tools.find(item => item.id === tool.rival);
+    return `<aside class="promo" aria-label="Oglas za drugo orodje">
+        <a data-route="${rival.id}" href="${rival.path}">
+            ${artwork(rival, 'promo-art', 60)}
+            <span class="promo-copy"><small>Oglas</small><strong>${escapeHtml(rival.name)}</strong> <span>${escapeHtml(rival.pitch)}</span></span>
+            <span class="promo-action">Preizkusi ${arrow}</span>
+        </a>
+        <button type="button" class="promo-next" aria-label="Naslednji oglas" title="Naslednji oglas" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14-1l1 4M4 13l1 4a8 8 0 0 0 14-1"/></svg>
+        </button>
+    </aside>`;
 }
 
 function helpHtml(id) {
@@ -40,7 +64,8 @@ export async function assembleSite() {
     const panels = await Promise.all(['overview', ...tools.map(t => t.id)].map(async id => {
         const tool = tools.find(item => item.id === id);
         let panel = await read(`src/html/panels/${id}.html`);
-        if (tool) panel = panel.replace('<div class="tool-header">', '<div class="tool-header">' + artwork(tool, 'tool-art', 128));
+        if (tool) panel = panel.replace('<div class="tool-header">', '<div class="tool-header">' + backdrop(id) + artwork(tool, 'tool-art', 160))
+            .replace(/(<\/h1>\s*<\/div>\s*<p>.*?<\/p>\s*<\/div>)/s, '$1\n' + promotion(tool));
         const explanation = helpHtml(id);
         if (id === 'emso' || id === 'vat') {
             // Expand the existing reference section, after its original content.

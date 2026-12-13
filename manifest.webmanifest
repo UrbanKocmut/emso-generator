@@ -8,8 +8,8 @@
   "start_url": "./#overview",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fff4df",
-  "theme_color": "#fff4df",
+  "background_color": "#100e26",
+  "theme_color": "#100e26",
   "categories": ["utilities", "productivity"],
   "launch_handler": {
     "client_mode": "navigate-existing"

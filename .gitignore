@@ -2,3 +2,5 @@ node_modules/
 _site/
 test-results/
 playwright-report/
+__pycache__/
+scripts/art/output/

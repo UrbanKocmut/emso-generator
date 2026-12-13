@@ -1,6 +1,15 @@
 /* Springs move the molded controls; editors and their text stay on the baseline. */
 @media screen and (prefers-reduced-motion: no-preference) {
     :where(html:not([data-motion="paused"])) {
+        .tracer { animation: trace-wire 4s linear infinite; }
+        [data-panel="emso"] .tracer { animation: read-card 2.4s ease-in-out infinite alternate; }
+        [data-panel="vat"] .diagram { animation: bob-signs 3.2s ease-in-out infinite alternate; }
+        [data-panel="jwt"] .diagram { animation: pulse-shield 4.5s ease-in-out infinite; }
+        [data-panel="qif"] .tracer { animation-duration: 2s; }
+        [data-panel="pdf"] .diagram { animation: turn-paper 4s ease-in-out infinite alternate; }
+        [data-panel="xml"] .diagram { animation: close-tags 3s ease-in-out infinite alternate; }
+        [data-panel="jwt-generator"] .diagram { animation: spin-teeth 30s linear infinite; }
+        [data-panel="image-resizer"] .diagram { animation: resize-crop 5s ease-in-out infinite; }
         .tool-panel :is(.button, .mini-button, .pdf-page-action, .artifact-link) {
             transition: scale 150ms cubic-bezier(.2,.8,.3,1.5), border-color 140ms, box-shadow 140ms;
         }
@@ -28,7 +37,7 @@
             transform-origin: left bottom;
             transition: translate 190ms ease-out, color 170ms;
         }
-        .field:focus-within > :is(span, label) { translate: 0 -2px; color: #3534a4; }
+        .field:focus-within > :is(span, label) { translate: 0 -2px; color: var(--accent); }
         .check-field:has(input:checked) > span { animation: workspace-check 350ms ease-out; }
         .validation-strip .state:is(.valid, .invalid) { animation: workspace-stamp 460ms ease-out; }
 
@@ -47,6 +56,14 @@
         }
     }
 }
+@keyframes trace-wire { to { stroke-dashoffset: -100; } }
+@keyframes read-card { from { translate: 0 -29%; } to { translate: 0 29%; } }
+@keyframes bob-signs { from { rotate: -6deg; } to { rotate: 6deg; } }
+@keyframes pulse-shield { 50% { scale: .88; opacity: .46; } }
+@keyframes turn-paper { from { rotate: -9deg; } to { rotate: 14deg; } }
+@keyframes close-tags { to { scale: .78 1; } }
+@keyframes spin-teeth { to { rotate: 1turn; } }
+@keyframes resize-crop { 35% { scale: .8 .9; } 66% { scale: 1 .8; } }
 
 @keyframes workspace-check {
     0% { scale: .92; }

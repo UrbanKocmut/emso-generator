@@ -7,6 +7,9 @@ import { initSwipeNavigation } from './mobile/swipe.mjs';
 import { initToolFlights } from './tool-flight.mjs';
 import { initLauncherMotion } from './launcher-motion.mjs';
 import { initWorkspaceMotion } from './workspace-motion.mjs';
+import { initLeague } from './league.mjs';
+import { initShowtime } from './showtime.mjs';
+import { initSound } from './sound.mjs';
 import { initEmsoTool } from './tools/emso.mjs';
 import { initVatTool } from './tools/vat.mjs';
 import { initJwtTool } from './tools/jwt.mjs';
@@ -34,6 +37,9 @@ function init() {
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();
+    initLeague();
+    initSound();
+    initShowtime();
 }
 
 if (document.readyState === "loading") {

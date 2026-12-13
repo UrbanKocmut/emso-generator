@@ -1,6 +1,20 @@
 export function initLauncherMotion() {
     const tray = document.querySelector('.overview-grid');
     if (!tray) return;
+    const filters = document.querySelector('.filters');
+    filters.hidden = false;
+    for (const button of filters.querySelectorAll('button')) {
+        button.addEventListener('click', () => {
+            const group = button.dataset.filter;
+            for (const option of filters.querySelectorAll('button')) {
+                option.setAttribute('aria-pressed', String(button === option));
+            }
+            tray.classList.toggle('is-filtered', group !== 'all');
+            for (const card of tray.querySelectorAll('.tool-card')) {
+                card.hidden = group !== 'all' && card.dataset.group !== group;
+            }
+        });
+    }
 
     const finePointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     const variables = ['--toy-tilt-x', '--toy-tilt-y', '--toy-light-x', '--toy-light-y'];

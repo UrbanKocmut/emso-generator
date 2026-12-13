@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#fff4df">
-    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#100e26">
+    <meta name="color-scheme" content="dark">
     <meta name="application-name" content="Delavnica">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@
 
 <header class="masthead">
     <a class="wordmark" href="index.html#overview" aria-label="Nazaj v Delavnico">
-        <img class="brand-mark" src="assets/igralnica/mark.png" width="64" height="50" alt="">
+        <img class="brand-mark" src="assets/igralnica/mark.png" width="64" height="64" alt="">
         <span>Delavnica</span>
     </a>
     <div class="masthead-meta">
@@ -45,15 +45,15 @@
             </div>
             <div class="policy-hero-copy">
                 <p>Kratko obvestilo o tem, kateri podatki ostanejo v vašem brskalniku in kateri tehnični podatki nastanejo ob obisku strani.</p>
-                <span class="policy-updated">ZADNJA POSODOBITEV / 8. AVGUST 2026</span>
+                <span class="policy-updated">ZADNJA POSODOBITEV / 13. DECEMBER 2026</span>
             </div>
         </header>
 
         <section class="policy-section" aria-labelledby="policy-short">
             <h2 id="policy-short">01 / NA KRATKO</h2>
             <div class="policy-copy">
-                <p>Delavnica je statična spletna stran. Vnesene številke, žetoni JWT, ključi, JSON ter datoteke PDF, CSV in QIF se obdelajo v vašem brskalniku in jih koda Delavnice ne pošilja strežniku.</p>
-                <p>Koda strani ne uporablja analitike, oglasov, profiliranja, uporabniških računov, kontaktnih obrazcev ali sledilnih piškotkov.</p>
+                <p>Delavnica je statična spletna stran. Vnesene številke, žetoni JWT, ključi, JSON, XML, slike ter datoteke PDF, CSV in QIF se obdelajo v vašem brskalniku in jih koda Delavnice ne pošilja strežniku.</p>
+                <p>Oglasi predstavljajo izključno druga orodja Delavnice. Delavnica ne uporablja zunanjih oglasnih omrežij, sledenja obiskovalcem, profiliranja, uporabniških računov ali sledilnih piškotkov.</p>
             </div>
         </section>
 
@@ -71,6 +71,8 @@
                 <ul>
                     <li><strong>Vsebina orodij:</strong> številke, žetoni JWT, ključi, JSON ter datoteke PDF, CSV in QIF se uporabljajo samo v vašem brskalniku. Niso vključeni v omrežne zahteve in niso dostopni avtorju ali GitHubu.</li>
                     <li><strong>Nastavitve CSV → QIF:</strong> če označite »Zapomni si nastavitve«, se v <code>localStorage</code> pod ključem <code>delavnica.qif.settings.v1</code> shranijo le kodiranje, vrsta računa, obliki datuma in dve možnosti pretvorbe. Vsebina datotek in ime datoteke se ne shranita.</li>
+                    <li><strong>Lestvica orodij</strong> šteje oglede posameznih orodij in klike na njihove oglase. Števci se ob osvežitvi strani ponastavijo. Če označite »Zapomni si lestvico v tem brskalniku«, se pod ključem <code>delavnica.league.v1</code> v <code>localStorage</code> shranijo le skupni števci po orodjih. Shranjeno lestvico izbrišete tako, da možnost odznačite.</li>
+                    <li><strong>Zvok</strong> lahko izklopite v glavi strani. Brskalnik si izklop zapomni pod ključem <code>delavnica.muted</code> v <code>localStorage</code>. Ponovni vklop odstrani nastavitev.</li>
                     <li><strong>Delovanje brez povezave:</strong> brskalnik po uspešnem prvem obisku v svoj predpomnilnik shrani statične datoteke aplikacije, na primer HTML, CSS, JavaScript, pisave in knjižnice za obdelavo PDF-jev. Ta predpomnilnik ne vsebuje vaših vnosov, izbranih datotek ali ustvarjenih dokumentov.</li>
                     <li><strong>Shranjevanje in deljenje datotek:</strong> Delavnica ustvarjeno datoteko preda brskalniku oziroma operacijskemu sistemu šele, ko izberete shranjevanje ali deljenje. Pri shranjevanju jo prejme mesto, ki ga izberete ali ga je brskalnik določil za prenose; pri deljenju pa samo aplikacija, ki jo izrecno izberete. Nadaljnjo obdelavo ureja izbrani cilj.</li>
                     <li><strong>Običajen obisk strani:</strong> brskalnik mora za prenos statičnih datotek poslati zahtevo gostitelju. GitHub navaja, da pri obisku GitHub Pages zaradi varnosti beleži in hrani naslov IP. Ta zahteva ne vsebuje vaših vnosov v orodja.</li>

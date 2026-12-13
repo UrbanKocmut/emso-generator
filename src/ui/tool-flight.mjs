@@ -35,10 +35,10 @@ export function initToolFlights() {
         if (!panel || panel.dataset.panel === destination) return;
 
         const returning = destination === 'overview';
-        const source = returning ? panel.querySelector('.tool-art') : link.querySelector('.card-art, .nav-art');
+        const source = returning ? panel.querySelector('.tool-art') : link.querySelector('.card-art, .nav-art, .promo-art');
         const from = visibleSquare(source);
         if (!from) return;
-        const captured = { from, src: source.currentSrc || source.src, destination, previous: panel.dataset.panel };
+        const captured = { from, src: source.dataset.poster || source.src, destination, previous: panel.dataset.panel };
         candidate = captured;
         // A modified or cancelled navigation must never arm the next route change.
         setTimeout(() => { if (candidate === captured) candidate = null; }, 0);

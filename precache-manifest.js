@@ -1,98 +1,163 @@
 "use strict";
 
 self.DELAVNICA_PRECACHE = Object.freeze({
-    "version": "3299c7bad87770f94922435e21e2392479ba5b90b8241048d80a347cb5376eeb",
-    "totalBytes": 11832539,
+    "version": "10f67e0c06145ba07014ef0dcc4610f995620848d58b2d718901bd44f9183f2c",
+    "totalBytes": 17456543,
     "entries": [
         {
             "url": "./agents/index.html",
-            "revision": "ea63ebcfda0c8a4f37faecbd0aabcd90ecc916b0d49fd61c63eb6d987139c4cf",
+            "revision": "c741187cabcc0cb7fa964f9bf127b3bce78d62c2585bea577fe124166c25d481",
             "size": 27818
         },
         {
             "url": "./assets/css/toolbox.css",
-            "revision": "f2354aec4b27debf57be395baf0fc98394c8f7896d4cccdb9624c6b178972d78",
-            "size": 89480
+            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
+            "size": 107729
         },
         {
             "url": "./assets/icons/apple-touch-icon.png",
-            "revision": "9e693ab0481aab6897716c31b0f42a8c7422ee66b9971c94a19850b1b7763401",
-            "size": 15300
+            "revision": "addb40cc55c29671313159f4c017e4d5b9e2e387fea4c5e2f33ef0f81815f50b",
+            "size": 23086
         },
         {
             "url": "./assets/icons/favicon.png",
-            "revision": "0a31afecd3a1abac16787873cb82dfb0f857cb5bf6ac4ccd419aaccb35e19e8c",
-            "size": 4589
+            "revision": "747898841439059028af5de22c40f11c4a4199cf14a34b7f0d207c889bda5c5b",
+            "size": 5824
         },
         {
             "url": "./assets/icons/icon-192.png",
-            "revision": "4b51fe547347bbab5bd5fe1bb1f1637150ca5eba6318f01cca4edf651e960af0",
-            "size": 21459
+            "revision": "e7898308aa1da49cc998e28b7f67f5ddd93d9b6b4c1e55e637d84ebde2cc37c7",
+            "size": 31391
         },
         {
             "url": "./assets/icons/icon-512.png",
-            "revision": "aeeac2ce2bd800eb6c5fa65cfbeb997068c5bdb838364af779016a0c2f6376c2",
-            "size": 101541
+            "revision": "1e55d365d31e61e6eb4b1781fa89dcacba7467eaa8e4ec14c4d4611bb19cb99e",
+            "size": 147523
         },
         {
             "url": "./assets/icons/icon-maskable-192.png",
-            "revision": "dbcf891f79ca38220570e44dee0eb6ac25274df547ef9721f1108e6c1e4bdb8d",
-            "size": 13941
+            "revision": "f393d7abd14feb691f0537c3cfc3e5011bcbdb1cea583f838f2bc4b05ff8bfd4",
+            "size": 17758
         },
         {
             "url": "./assets/icons/icon-maskable-512.png",
-            "revision": "aed31e3b97b37bb4b98ca661a0401bfe14a488e3e43a3491623454bbbc1b6f0d",
-            "size": 72579
+            "revision": "ffffb40b5c0f332dde814fc1b730b7e1967be86ab14ac96f4e1c977bbba54a1b",
+            "size": 86744
+        },
+        {
+            "url": "./assets/igralnica/cup-action.webp",
+            "revision": "6cbaee1fd078ac97065c7e33c52fac9b4bb4ac42b0fb3eb999c5a8e54f40ba17",
+            "size": 531004
+        },
+        {
+            "url": "./assets/igralnica/cup.webp",
+            "revision": "10b4eb38ba7e10c4247a19a3292ccc99e7b8ab6055df6882f4dcdc8bdceb4d88",
+            "size": 40714
+        },
+        {
+            "url": "./assets/igralnica/emso-action.webp",
+            "revision": "cdebba1e3ce1472ec408abfa592b8368099a394fd823ed1d3a39a6cb5cf02843",
+            "size": 355630
         },
         {
             "url": "./assets/igralnica/emso.webp",
-            "revision": "5f1c262aa710fed5770b812fda3de167cdc0904d68805d889aacf7e173eac0da",
-            "size": 25830
+            "revision": "0bd944362ec9b432a6d5893337d00d1f5b8d7008834ad99794ed05bd9766e729",
+            "size": 30312
+        },
+        {
+            "url": "./assets/igralnica/image-resizer-action.webp",
+            "revision": "90d289a0736c4b30a65acbe209b65a08632da9345d28360f1d4257865e622bbd",
+            "size": 402068
         },
         {
             "url": "./assets/igralnica/image-resizer.webp",
-            "revision": "dad05fe97443d22ce883b5677e48dae5177ee7ca83dc7402725f73db34e43178",
-            "size": 18378
+            "revision": "6a47b2f938994194d62a632e4acd10a30882c1830ec4a9552b4db3cbec5f67f3",
+            "size": 33186
+        },
+        {
+            "url": "./assets/igralnica/json-action.webp",
+            "revision": "3e84a0dd6842559af60280c94b31878723761f4356fef73ec4dbbc861c74b549",
+            "size": 317274
         },
         {
             "url": "./assets/igralnica/json.webp",
-            "revision": "d428ecdc6422b5a92bd04e66df81bf3675240c043876350acb163732d1f57134",
-            "size": 22604
+            "revision": "813ecd66840cbafb8c68a06a23b5816083455283b71552e90f2dd657e323ce26",
+            "size": 25104
+        },
+        {
+            "url": "./assets/igralnica/jwt-action.webp",
+            "revision": "308835e3e1c990e81f19b4b5882fb73e9a15be7fe53f888c7ac4a0b3e9c60106",
+            "size": 407690
+        },
+        {
+            "url": "./assets/igralnica/jwt-generator-action.webp",
+            "revision": "c0796a879779a8b6a3701cf888c681ed231b2ac5aa5859c73c42773a54c52a08",
+            "size": 359608
         },
         {
             "url": "./assets/igralnica/jwt-generator.webp",
-            "revision": "8b7d4479dff97eeaeef283cf853f544b278550b2b1b7039d127931b6b800902f",
-            "size": 15878
+            "revision": "1a42c39ba963c55e0b560e93676c0b978960af7cabde43f6b3f4b2a1885011fe",
+            "size": 30112
         },
         {
             "url": "./assets/igralnica/jwt.webp",
-            "revision": "9983d830aa2028e67a75b9d3c1c1d82f21d21fec160c7f78a20fcf7089aabc12",
-            "size": 21052
+            "revision": "c09796282f98c657827d0a4e72a8ba4faf44adbd9e485bf772c69cbbfc63d232",
+            "size": 31590
+        },
+        {
+            "url": "./assets/igralnica/mark-action.webp",
+            "revision": "e8f590beefe0a985f018396d60a8fdc83948b3a91ac2ef0e74c71be1bd74f8b5",
+            "size": 422634
         },
         {
             "url": "./assets/igralnica/mark.png",
-            "revision": "fc6d8f0bde8f9fc164e46728becbaad4bbe024cf5400d4a5f2db82accdf95d59",
-            "size": 42340
+            "revision": "39e64de7a756ad9c218b835dd9465cb0889ea61e8ee9a6f46820a7d1b591a67c",
+            "size": 47634
+        },
+        {
+            "url": "./assets/igralnica/pdf-action.webp",
+            "revision": "12bb6c00a263dd85ebbe6a5c58ca8c4ed5b03eeabe6951badbe7a5763374ddfc",
+            "size": 373484
         },
         {
             "url": "./assets/igralnica/pdf.webp",
-            "revision": "fa06194dee33a8ff72399a853eb0d6b4012b00bfeb21ac0748ae99f3ddaed17d",
-            "size": 17670
+            "revision": "3cda9c34214e3ec98ce9f631f46b5cb890d56aba56d695949bb6a7e6765ad761",
+            "size": 29274
+        },
+        {
+            "url": "./assets/igralnica/qif-action.webp",
+            "revision": "28cb03f21b471cdaa2265f4e25fe1177a0eeb1c0ed821677f8d28f2a43d0cfee",
+            "size": 350746
         },
         {
             "url": "./assets/igralnica/qif.webp",
-            "revision": "67ba4beb550d35d5d0f9780ceb51df2da33ad149251397185edf88cb475699d7",
-            "size": 20656
+            "revision": "a6c568e51593faefe8d033f1e324bc9b09d55cbcb00dc3e02cfccd8d588b7c61",
+            "size": 30976
+        },
+        {
+            "url": "./assets/igralnica/stars.svg",
+            "revision": "b28c6add16fbc2aadd59375f73bd208219d2ff7bc982b9062017edd0a5508eb7",
+            "size": 1370
+        },
+        {
+            "url": "./assets/igralnica/vat-action.webp",
+            "revision": "98049c4f71f060f538d9912d98b6de530131168ee523e2d347cc73810186fe2d",
+            "size": 523724
         },
         {
             "url": "./assets/igralnica/vat.webp",
-            "revision": "0a3ea730c12b452f974fa755c1aba1495ea06fbcf1304922e7d00adeec8349eb",
-            "size": 23882
+            "revision": "f575f79151662898a9de7a22389d0c3b1ef70997c87fbae936b5bea990aa292f",
+            "size": 45332
+        },
+        {
+            "url": "./assets/igralnica/xml-action.webp",
+            "revision": "1ec81f1902a42d60778ba509e3463d873cd269cc25f81a9d540dd9033a155b99",
+            "size": 315140
         },
         {
             "url": "./assets/igralnica/xml.webp",
-            "revision": "e4171fe1a2372ae16b398c86ed324c6f87d2359d83b28cdf538c25102680dcb6",
-            "size": 23376
+            "revision": "3d127485278c36b771cd6fa71a2a36aa9417ec4d3eb38e7f2f871a1e7a00326e",
+            "size": 26158
         },
         {
             "url": "./assets/js/app-root.js",
@@ -106,8 +171,8 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/js/motion-controls.js",
-            "revision": "2be42c6f955edf0ea869205969d07bf9f4fb3014ce66b62a86e9bcff5922a6a3",
-            "size": 1550
+            "revision": "6aaf9c62ffa5eb6a9036a69b1e346c06601c1f91920497d24f8140c6a91bd414",
+            "size": 1477
         },
         {
             "url": "./assets/js/pdf-composition.mjs",
@@ -141,8 +206,8 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/js/tool-registry.js",
-            "revision": "11138f896f0018b6250a37287fb4aadcab47ab740dbb5eba49b3455f6402559e",
-            "size": 4407
+            "revision": "acea0a22181c77c3995b741783623f85c78c2d59c93fb652afbb3e4a7c07fd62",
+            "size": 4699
         },
         {
             "url": "./assets/js/toolbox-core.js",
@@ -151,18 +216,18 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/js/toolbox-ui.js",
-            "revision": "669eeacf0aca072fc752424c1670a8bc2823a9bb3bb884641de1244a919fd2a1",
-            "size": 146364
+            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
+            "size": 164015
         },
         {
             "url": "./assets/screenshots/delavnica-mobile.png",
-            "revision": "00bc25a1ae612fc3e0a64fab3daa9b5b25bc7f0d2a1524f8f2fe92ef41bded04",
-            "size": 200317
+            "revision": "be7edfee403f71868b2f1760591fee682de9a95a8243f2d8829f8e2d6013a753",
+            "size": 381380
         },
         {
             "url": "./assets/screenshots/delavnica-wide.png",
-            "revision": "2d8d8789ba344063bc25e5b722f01c02ecc4e4673c20952ffb617c63502ecdef",
-            "size": 403182
+            "revision": "32d2085c222756da40c61900231d8b86b0e501411a72fb6a0e362d446b977a20",
+            "size": 967884
         },
         {
             "url": "./assets/v2/pdf-loader.js",
@@ -181,33 +246,33 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/v2/tool-registry.js",
-            "revision": "11138f896f0018b6250a37287fb4aadcab47ab740dbb5eba49b3455f6402559e",
-            "size": 4407
+            "revision": "acea0a22181c77c3995b741783623f85c78c2d59c93fb652afbb3e4a7c07fd62",
+            "size": 4699
         },
         {
             "url": "./assets/v2/toolbox-ui.js",
-            "revision": "669eeacf0aca072fc752424c1670a8bc2823a9bb3bb884641de1244a919fd2a1",
-            "size": 146364
+            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
+            "size": 164015
         },
         {
             "url": "./assets/v2/toolbox.css",
-            "revision": "f2354aec4b27debf57be395baf0fc98394c8f7896d4cccdb9624c6b178972d78",
-            "size": 89480
+            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
+            "size": 107729
         },
         {
             "url": "./assets/v3/tool-registry.js",
-            "revision": "11138f896f0018b6250a37287fb4aadcab47ab740dbb5eba49b3455f6402559e",
-            "size": 4407
+            "revision": "acea0a22181c77c3995b741783623f85c78c2d59c93fb652afbb3e4a7c07fd62",
+            "size": 4699
         },
         {
             "url": "./assets/v3/toolbox-ui.js",
-            "revision": "669eeacf0aca072fc752424c1670a8bc2823a9bb3bb884641de1244a919fd2a1",
-            "size": 146364
+            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
+            "size": 164015
         },
         {
             "url": "./assets/v3/toolbox.css",
-            "revision": "f2354aec4b27debf57be395baf0fc98394c8f7896d4cccdb9624c6b178972d78",
-            "size": 89480
+            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
+            "size": 107729
         },
         {
             "url": "./assets/vendor/README.md",
@@ -1251,13 +1316,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./davcna-stevilka/index.html",
-            "revision": "a7165192dae9e70839f8d04e376b675875bc15f64c2934fd305157a34ce6d507",
-            "size": 62636
+            "revision": "fb48cd42bf734945391a4a929790d93c108cc94dc3c713abccd0bb75c061d5dd",
+            "size": 81347
         },
         {
             "url": "./emso/index.html",
-            "revision": "72f1c6090713f5a2b9624c8e4ef13340d4685ef8da4d19f77b42f07a91cdbddf",
-            "size": 62601
+            "revision": "0ef25d5ca134627ddff0fbd769b500e02fb38f9298046f9fe0431371ad8eef70",
+            "size": 81312
         },
         {
             "url": "./fonts/IBMPlexMono-Regular.woff2",
@@ -1286,28 +1351,28 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./image-resizer/index.html",
-            "revision": "0c9a18041cf9ed1e114c507fc934e120f95573559ea31fd6184198fcd41ffc00",
-            "size": 62650
+            "revision": "6b372ee0800f5d188d8438f3c39aff2c965ffb1cfb383e47c2350088bf18c4a7",
+            "size": 81361
         },
         {
             "url": "./index.html",
-            "revision": "e61fcbc80f97cfe43034f7d7c298de84b9804e9d349f9296d21c62ce4c0296b9",
-            "size": 62691
+            "revision": "6952a3364c17fd51a15d05a4914042a1527a005bad7b46deaa48adc090574966",
+            "size": 81319
         },
         {
             "url": "./json/index.html",
-            "revision": "f01ece18055d03f93f396d9978fc3bb3e16dfd07429f16d037d961bdc1730b7b",
-            "size": 62573
+            "revision": "9179e7c04874aa99c5ba5225ccb5dd41a1c42032c3d7bd428a6f718be483893c",
+            "size": 81284
         },
         {
             "url": "./jwt-generator/index.html",
-            "revision": "dd30b7ecc0d4984887d213076168bab20f87f7470994d6659a2a5ec8efad8dff",
-            "size": 62565
+            "revision": "d5d4f47f547adc9d5645f370b40800b7afb8ad77c89eb863680242557bab20a1",
+            "size": 81276
         },
         {
             "url": "./jwt/index.html",
-            "revision": "79b28a9805980562050de484447ca094d7eb43450ddeb0ec3ba12735b88e23a6",
-            "size": 62617
+            "revision": "a495c59262dd5b77ce7949d55682e90cc4350b908d2692261213fe529fdd99c3",
+            "size": 81328
         },
         {
             "url": "./llms.txt",
@@ -1316,13 +1381,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./manifest.webmanifest",
-            "revision": "4f586676942adbcff08ca75305864618223689e32c78568ad9a0b515339df588",
+            "revision": "c16d49e5cdb54b23f9f9175136816d08fa636f927ce0daa568263c2bff8d8b13",
             "size": 2491
         },
         {
             "url": "./pdf/index.html",
-            "revision": "a8a6996aa1cf20516e28eae8e6aebc8849f4f63a6876d1381349c87f298cee3b",
-            "size": 62680
+            "revision": "368a20a42c2522927a9847a536250feb6de11f98efc80fb6846ed42755b70898",
+            "size": 81391
         },
         {
             "url": "./robots.txt",
@@ -1336,23 +1401,23 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./sparkasse-csv-qif/index.html",
-            "revision": "325f0bfcd746447bcd7b82fc75f34e5e8ae20bdec3432ef93428171ad2703276",
-            "size": 62606
+            "revision": "7de0190498f27642051473cebace0fa5c91c87baa304955a08df2fe54833a40e",
+            "size": 81317
         },
         {
             "url": "./tools.json",
-            "revision": "5717bc589a5ee926fa9d0a0afa34384f9e9c35f67fe12b1dddcfe2535ac5feac",
+            "revision": "1df46be2fd6037bad242779a7579a0ec1c5f04c5c630258642dc6f5ff390145b",
             "size": 18094
         },
         {
             "url": "./xml/index.html",
-            "revision": "79441d9227b71b8b6955a833bc4ada79c896cd344637085dbf1dcd2d4111f043",
-            "size": 62567
+            "revision": "2da1c06b4512d12a7e9fb43ac24a0b8fa1945bfbbcef243490cb1868f83ca6ba",
+            "size": 81278
         },
         {
             "url": "./zasebnost.html",
-            "revision": "90fcc143108d10a83eabfb4a7a541d80965300334a4cc92bacc137f7975e2968",
-            "size": 10994
+            "revision": "243412aa57b6b1b4ccb50e1136a1d2a0ff4aaa35147e35ea9b3e732bf4c6c8c5",
+            "size": 11688
         }
     ]
 });

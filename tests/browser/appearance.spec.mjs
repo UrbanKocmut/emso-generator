@@ -50,5 +50,11 @@ test('mobile PDF workspace with imported pages', async ({ page }) => {
     });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect(page.locator('#pdf-download')).toBeInViewport({ ratio: 1 });
+    const save = await page.locator('#pdf-download').boundingBox();
+    const dock = await page.locator('.sidebar').boundingBox();
+    const name = await page.locator('#pdf-output-name').boundingBox();
+    expect(dock.x + dock.width).toBeLessThan(save.x);
+    expect(name.y + name.height).toBeLessThan(Math.min(dock.y, save.y));
+    await expect(page.locator('.sidebar [aria-current]')).toBeInViewport({ ratio: 1 });
     await expect(page).toHaveScreenshot('pdf-mobile.png');
 });

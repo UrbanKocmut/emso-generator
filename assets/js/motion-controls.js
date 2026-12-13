@@ -8,7 +8,7 @@
     button.type = 'button';
     button.className = 'motion-switch';
     button.setAttribute('aria-label', english ? 'Pause animations' : 'Premor animacij');
-    button.innerHTML = '<span class="marble-lane" aria-hidden="true"><i></i><i></i><i></i></span><span class="motion-glyph" aria-hidden="true"></span>';
+    button.innerHTML = '<span class="motion-glyph" aria-hidden="true"></span>';
     header.insertBefore(button, header.querySelector('.masthead-meta'));
 
     function sync() {

@@ -1528,6 +1528,7 @@
     window.addEventListener("resize", renderRoute);
     fromLocation();
     document.fonts.ready.then(centerActiveToolLink);
+    new ResizeObserver(centerActiveToolLink).observe(document.querySelector(".sidebar"));
   }
 
   // src/ui/services.mjs
@@ -1549,7 +1550,7 @@
     files,
     artifacts,
     navigate,
-    appVersion: "f68c4893574aeaec87725b5386654fb7d3bf4959871eaa1aea839be29f54be37",
+    appVersion: "55287cfd38163e7847721ac589fbfd34f5fdd0da8808ced7fc48b20f118c5bd8",
     onInvalidate: (tool) => showArtifact(tool, null),
     onResult(tool, success) {
       window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success } }));
@@ -1567,7 +1568,7 @@
       status.textContent = localizedError(error);
       status.classList.add("is-error");
     } });
-    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "f68c4893574aeaec87725b5386654fb7d3bf4959871eaa1aea839be29f54be37", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
+    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "55287cfd38163e7847721ac589fbfd34f5fdd0da8808ced7fc48b20f118c5bd8", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
     const lifetime = new AbortController();
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
@@ -2107,10 +2108,10 @@
       const destination = link.dataset.route;
       if (!panel || panel.dataset.panel === destination) return;
       const returning = destination === "overview";
-      const source = returning ? panel.querySelector(".tool-art") : link.querySelector(".card-art, .nav-art");
+      const source = returning ? panel.querySelector(".tool-art") : link.querySelector(".card-art, .nav-art, .promo-art");
       const from = visibleSquare(source);
       if (!from) return;
-      const captured = { from, src: source.currentSrc || source.src, destination, previous: panel.dataset.panel };
+      const captured = { from, src: source.dataset.poster || source.src, destination, previous: panel.dataset.panel };
       candidate = captured;
       setTimeout(() => {
         if (candidate === captured) candidate = null;
@@ -2164,6 +2165,20 @@
   function initLauncherMotion() {
     const tray = document.querySelector(".overview-grid");
     if (!tray) return;
+    const filters = document.querySelector(".filters");
+    filters.hidden = false;
+    for (const button of filters.querySelectorAll("button")) {
+      button.addEventListener("click", () => {
+        const group = button.dataset.filter;
+        for (const option of filters.querySelectorAll("button")) {
+          option.setAttribute("aria-pressed", String(button === option));
+        }
+        tray.classList.toggle("is-filtered", group !== "all");
+        for (const card of tray.querySelectorAll(".tool-card")) {
+          card.hidden = group !== "all" && card.dataset.group !== group;
+        }
+      });
+    }
     const finePointer = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     const variables = ["--toy-tilt-x", "--toy-tilt-y", "--toy-light-x", "--toy-light-y"];
     let tile = null;
@@ -2388,6 +2403,406 @@
     document.addEventListener("visibilitychange", reconnect);
     reduced.addEventListener("change", reconnect);
     reconnect();
+  }
+
+  // src/ui/league.mjs
+  var tools2 = window.ToolboxTools;
+  var storageKey = "delavnica.league.v1";
+  function scoresFrom(data) {
+    const count2 = (n) => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+    return Object.fromEntries(tools2.map(
+      ({ id }) => [id, { views: count2(data?.[id]?.views), clicks: count2(data?.[id]?.clicks) }]
+    ));
+  }
+  function initLeague() {
+    const dialog = document.getElementById("league");
+    const save = document.getElementById("league-persist");
+    const note = dialog.querySelector(".league-note");
+    const defaultNote = note.textContent;
+    const body = dialog.querySelector("tbody");
+    const crowns = [...document.querySelectorAll(".tool-card .crown")];
+    let scores = scoresFrom(null);
+    const art = (id) => new URL("assets/igralnica/" + id + ".webp", window.DelavnicaRoot).href;
+    const total = (id) => scores[id].views + scores[id].clicks;
+    function award() {
+      const best = Math.max(...tools2.map((tool) => total(tool.id)));
+      for (const crown of crowns) {
+        const card = crown.closest(".tool-card");
+        crown.hidden = !best || total(card.dataset.route) !== best;
+        if (crown.hidden) card.removeAttribute("aria-description");
+        else card.setAttribute("aria-description", crown.title);
+      }
+    }
+    function sync(data) {
+      save.checked = Boolean(data);
+      if (data) scores = scoresFrom(JSON.parse(data));
+      award();
+      note.textContent = save.checked ? "Za izbris shranjene lestvice odzna\u010Di to mo\u017Enost." : defaultNote;
+    }
+    function unavailable() {
+      save.disabled = true;
+      save.checked = false;
+      note.textContent = "Shranjevanje ni na voljo. Igra poteka le v tem zavihku.";
+    }
+    try {
+      sync(localStorage.getItem(storageKey));
+    } catch {
+      unavailable();
+    }
+    function persist() {
+      try {
+        if (save.checked) localStorage.setItem(storageKey, JSON.stringify(scores));
+        else localStorage.removeItem(storageKey);
+        sync(localStorage.getItem(storageKey));
+      } catch {
+        unavailable();
+      }
+    }
+    save.addEventListener("change", persist);
+    window.addEventListener("storage", (event) => {
+      if (event.key !== storageKey && event.key !== null) return;
+      try {
+        sync(event.newValue);
+      } catch {
+        unavailable();
+      }
+      if (dialog.open) standings();
+    });
+    function point(id, kind) {
+      scores[id][kind]++;
+      if (save.checked) persist();
+      else award();
+    }
+    function standings() {
+      const sorted = [...tools2].sort((a, b) => total(b.id) - total(a.id));
+      body.replaceChildren();
+      let rank = 1;
+      sorted.forEach(({ id, name, title }, index) => {
+        if (index && total(id) < total(sorted[index - 1].id)) rank = index + 1;
+        const row = body.insertRow();
+        if (rank === 1 && total(id)) row.className = "winner";
+        const link = document.createElement("a");
+        link.dataset.route = id;
+        link.dataset.rank = total(id) ? rank : "\u2013";
+        link.href = routeUrl(id);
+        link.title = title;
+        const image = new Image(32, 32);
+        image.alt = "";
+        image.src = art(id);
+        link.append(image, name);
+        row.insertCell().append(link);
+        for (const n of [scores[id].views, scores[id].clicks, total(id)]) row.insertCell().textContent = n;
+      });
+    }
+    for (const button of document.querySelectorAll(".league-button")) {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        standings();
+        dialog.showModal();
+      });
+    }
+    dialog.addEventListener("click", (event) => {
+      if (event.target.closest("a")) dialog.close();
+    });
+    const panels = /* @__PURE__ */ new Map();
+    for (const tool of tools2) {
+      let rotate = function() {
+        const candidate = others[turn++ % others.length];
+        link.href = routeUrl(candidate.id);
+        link.dataset.route = candidate.id;
+        link.querySelector("img").src = art(candidate.id);
+        link.querySelector("strong").textContent = candidate.name;
+        link.querySelector(".promo-copy span").textContent = candidate.pitch;
+      };
+      const promotion = document.querySelector(`[data-panel="${tool.id}"] .promo`);
+      const link = promotion.querySelector("a");
+      const next = promotion.querySelector("button");
+      const others = tools2.filter((candidate) => candidate !== tool);
+      let turn = others.findIndex((other) => other.id === tool.rival);
+      next.hidden = false;
+      next.addEventListener("click", rotate);
+      link.addEventListener("click", () => point(link.dataset.route, "clicks"));
+      link.addEventListener("auxclick", (event) => {
+        if (event.button === 1) point(link.dataset.route, "clicks");
+      });
+      panels.set(tool.id, rotate);
+    }
+    function visit(id) {
+      if (dialog.open) dialog.close();
+      if (!panels.has(id)) return;
+      point(id, "views");
+      panels.get(id)();
+    }
+    visit(currentRoute());
+    window.addEventListener("delavnica:routechange", (event) => visit(event.detail.route));
+  }
+
+  // src/ui/showtime.mjs
+  var motifs = {
+    emso: ["\u2713", "1", "3"],
+    vat: ["%", "+", "="],
+    jwt: ["\u2713", "\u25C6", "\u2713"],
+    json: ["{", "}", "\u25C6"],
+    qif: ["\u20AC", "\u25CF", "\u20AC"],
+    pdf: ["\u25B0", "+", "\u25B0"],
+    xml: ["<", "/", ">"],
+    "jwt-generator": ["+", "\u25C6", "+"],
+    "image-resizer": ["\u2197", "\u25A3", "\u2199"]
+  };
+  function initShowtime() {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const brand = document.querySelector(".brand-mark");
+    const cup = document.querySelector(".league-cup");
+    const cards = [...document.querySelectorAll(".card-art")];
+    const playing = /* @__PURE__ */ new Map();
+    const particles = /* @__PURE__ */ new Set();
+    let intro;
+    let turn = 0;
+    let timer;
+    function enabled() {
+      return !document.hidden && !reduced.matches && document.documentElement.dataset.motion !== "paused";
+    }
+    function stop(image) {
+      clearTimeout(playing.get(image));
+      playing.delete(image);
+      image.src = image.dataset.poster;
+      delete image.dataset.poster;
+    }
+    function play(image) {
+      if (!image || !enabled() || playing.has(image)) return;
+      const rect = image.getBoundingClientRect();
+      if (!rect.width || rect.top >= innerHeight || rect.bottom <= 0) return;
+      image.dataset.poster = image.src;
+      image.src = image.src.replace(/\.(webp|png)$/, "-action.webp");
+      playing.set(image, setTimeout(() => stop(image), 1900));
+    }
+    function burst(origin, id) {
+      if (!enabled() || !origin?.animate || particles.size >= 24) return;
+      const rect = origin.getBoundingClientRect();
+      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) return;
+      const accent = getComputedStyle(origin).getPropertyValue("--accent");
+      const icons = motifs[id] || ["\u2726", "\u2727", "\u2726"];
+      for (let i2 = 0; i2 < 14; i2++) {
+        const star = document.createElement("span");
+        star.className = "comet";
+        star.setAttribute("aria-hidden", "true");
+        star.textContent = i2 % 2 ? "\u2726" : icons[i2 % 3];
+        star.style.color = [accent, "#ffe282", "#fff"][i2 % 3];
+        star.style.left = rect.left + rect.width / 2 + "px";
+        star.style.top = rect.top + rect.height / 2 + "px";
+        document.body.append(star);
+        particles.add(star);
+        const angle = Math.PI * 2 * i2 / 14;
+        const x2 = Math.cos(angle) * (rect.width * 0.42 + 38 + Math.random() * 45);
+        const y = Math.sin(angle) * (rect.height * 0.45 + 36) - 25;
+        const motion = star.animate([
+          { transform: "translate(-50%, -50%) scale(0)", opacity: 0 },
+          { transform: `translate(${x2 * 0.72}px,${y * 0.9}px) scale(1.09)`, opacity: 1, offset: 0.36 },
+          { transform: `translate(${x2}px,${y + 48}px) rotate(${i2 % 2 ? 110 : -42}deg) scale(.5)`, opacity: 0 }
+        ], { duration: 590 + Math.random() * 350, easing: "cubic-bezier(.15,.55,.42,1)" });
+        motion.onfinish = motion.oncancel = () => {
+          particles.delete(star);
+          star.remove();
+        };
+      }
+    }
+    function tick() {
+      if (!enabled()) return;
+      const onLauncher = currentRoute() === "overview";
+      if (!cup.closest("dialog").open) {
+        const subjects = onLauncher ? cards.filter((image) => !image.closest("[hidden],.toy-out-of-view")) : [document.querySelector(".tool-panel:not([hidden]) .tool-art")];
+        if (turn % 7 === 3) play(brand);
+        else if (subjects.length) play(subjects[turn % subjects.length]);
+        turn++;
+      }
+      timer = setTimeout(tick, onLauncher ? 1570 : 4900);
+    }
+    function skipIntro() {
+      if (!intro) return;
+      intro.remove();
+      intro = null;
+      document.removeEventListener("pointerdown", skipIntro, true);
+      document.removeEventListener("keydown", skipIntro, true);
+    }
+    function launch() {
+      if (!enabled() || !brand.animate || !(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) return;
+      const box = brand.getBoundingClientRect();
+      const width = Math.min(innerWidth * 0.42, 212);
+      const dx = box.x + box.width / 2 - innerWidth / 2;
+      const dy = box.y + box.height / 2 - innerHeight / 2;
+      const mark = new Image(width, width);
+      mark.src = new URL("assets/igralnica/mark-action.webp", window.DelavnicaRoot).href;
+      mark.alt = "";
+      intro = document.createElement("div");
+      intro.className = "launch-scene";
+      intro.setAttribute("aria-hidden", "true");
+      intro.append(mark);
+      document.body.append(intro);
+      document.addEventListener("pointerdown", skipIntro, true);
+      document.addEventListener("keydown", skipIntro, true);
+      mark.animate([
+        { transform: "scale(.32) rotate(-23deg)" },
+        { transform: "scale(1.13) rotate(6deg)", offset: 0.19 },
+        { transform: "scale(1)", offset: 0.56 },
+        { transform: `translate(${dx}px,${dy}px) scale(${box.width / width})` }
+      ], { duration: 1540, easing: "cubic-bezier(.3,.6,.4,1)", fill: "both" });
+      const fade = intro.animate([{ opacity: 1 }, { opacity: 1, offset: 0.64 }, { opacity: 0 }], 1580);
+      fade.onfinish = skipIntro;
+    }
+    function reset() {
+      skipIntro();
+      clearTimeout(timer);
+      playing.forEach((_, image) => stop(image));
+      particles.forEach((star) => {
+        star.getAnimations().forEach((animation) => animation.cancel());
+        star.remove();
+      });
+      particles.clear();
+      if (!enabled()) return;
+      if (currentRoute() !== "overview") play(document.querySelector(".tool-panel:not([hidden]) .tool-art"));
+      timer = setTimeout(tick, currentRoute() === "overview" ? 770 : 4350);
+    }
+    for (const image of [brand, ...cards, ...document.querySelectorAll(".tool-art")]) {
+      const target = image.closest("a") || image;
+      target.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "touch") play(image);
+      });
+      target.addEventListener("focus", () => play(image));
+    }
+    document.querySelectorAll(".league-button").forEach((button) => button.addEventListener("click", () => play(cup)));
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".button.primary, .promo-next, .filters button, .sound-switch, .wordmark");
+      if (button) burst(button, currentRoute());
+    }, true);
+    let lastResult = 0;
+    window.addEventListener("delavnica:toolresult", (event) => {
+      const { success, tool } = event.detail;
+      if (!enabled() || tool !== currentRoute() || !success || performance.now() - lastResult < 800) return;
+      lastResult = performance.now();
+      const art = document.querySelector(`[data-panel="${tool}"] .tool-art`);
+      play(art);
+      burst(art, tool);
+    });
+    document.addEventListener("visibilitychange", reset);
+    window.addEventListener("delavnica:routechange", reset);
+    window.addEventListener("delavnica:motionchange", reset);
+    reset();
+    launch();
+  }
+
+  // src/ui/sound.mjs
+  var voices = {
+    emso: ["triangle", [270, 640, 960], 0.066, 0.13, 0.59],
+    vat: ["sine", [880, 1175, 1760], 0.052, 0.09, 0.99],
+    jwt: ["triangle", [430, 210, 860], 0.086, 0.12, 0.74],
+    json: ["sine", [523, 659, 784, 1047], 0.046, 0.18, 1],
+    qif: ["sine", [1320, 1760], 0.095, 0.33, 0.997],
+    pdf: ["triangle", [340, 440, 554], 0.041, 0.095, 0.67],
+    xml: ["sine", [988, 659, 988], 0.075, 0.16, 1.04],
+    "jwt-generator": ["triangle", [392, 587, 784], 0.074, 0.2, 1.08],
+    "image-resizer": ["sine", [698, 1046, 1397], 0.045, 0.18, 1.24],
+    overview: ["sine", [659, 988], 0.068, 0.18, 1],
+    cup: ["triangle", [523, 659, 784, 1047, 1319], 0.071, 0.26, 1]
+  };
+  var impacts = {
+    emso: [[0.02, 460, 0.075]],
+    vat: [[0, 3200, 0.027], [0.06, 2400, 0.029], [0.12, 3400, 0.03]],
+    jwt: [[0.01, 1600, 0.046], [0.105, 740, 0.05]],
+    qif: [[0.11, 4500, 0.045]],
+    pdf: [[0, 780, 0.14], [0.066, 2100, 0.14]],
+    "jwt-generator": [[0.017, 2900, 0.045], [0.08, 1900, 0.033]],
+    "image-resizer": [[0, 3600, 0.027], [0.084, 1150, 0.06]]
+  };
+  function initSound() {
+    const button = document.querySelector(".sound-switch");
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    let context;
+    let noise;
+    let muted = false;
+    const key = "delavnica.muted";
+    try {
+      muted = localStorage.getItem(key) === "1";
+    } catch {
+    }
+    function sync() {
+      button.hidden = false;
+      button.setAttribute("aria-pressed", String(!muted));
+      button.title = muted ? "Vklopi zvok" : "Izklopi zvok";
+    }
+    function clickTrack(id, start) {
+      if (!impacts[id]) return;
+      if (!noise) {
+        noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.15), context.sampleRate);
+        const samples = noise.getChannelData(0);
+        for (let i2 = 0; i2 < samples.length; i2++) samples[i2] = Math.random() * 2 - 1;
+      }
+      for (const [offset, hz, length] of impacts[id]) {
+        const source = context.createBufferSource();
+        const band = context.createBiquadFilter();
+        const gain = context.createGain();
+        source.buffer = noise;
+        band.type = "bandpass";
+        band.frequency.value = hz;
+        gain.gain.setValueAtTime(0.09, start + offset);
+        gain.gain.exponentialRampToValueAtTime(1e-4, start + offset + length);
+        source.connect(band).connect(gain).connect(context.destination);
+        source.start(start + offset, 0, length);
+      }
+    }
+    function play(id, short = false) {
+      if (muted || document.hidden) return;
+      try {
+        context ||= new Audio();
+        if (context.state === "suspended") void context.resume().catch(() => {
+        });
+        const [type, notes, step, length, bend] = voices[id] || voices.overview;
+        const start = context.currentTime;
+        const duration = short ? 0.075 : length;
+        if (!short) clickTrack(id, start);
+        for (const [i2, hz] of (short ? notes.slice(0, 1) : notes).entries()) {
+          const osc = context.createOscillator();
+          const gain = context.createGain();
+          const time = start + step * i2;
+          osc.type = type;
+          osc.frequency.setValueAtTime(hz, time);
+          osc.frequency.exponentialRampToValueAtTime(hz * bend, time + duration);
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(short ? 0.026 : 0.048, time + 6e-3);
+          gain.gain.exponentialRampToValueAtTime(1e-4, time + duration);
+          osc.connect(gain).connect(context.destination);
+          osc.start(time);
+          osc.stop(time + duration + 5e-3);
+        }
+      } catch {
+        button.hidden = true;
+      }
+    }
+    sync();
+    button.addEventListener("click", () => {
+      muted = !muted;
+      try {
+        if (muted) localStorage.setItem(key, "1");
+        else localStorage.removeItem(key);
+      } catch {
+      }
+      if (muted && context) {
+        void context.close().catch(() => {
+        });
+        context = null;
+      }
+      sync();
+      if (!muted) play("overview");
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.isTrusted || event.defaultPrevented || button.contains(event.target) || event.target.matches("input[type=file]")) return;
+      const target = event.target.closest("button, a[data-route], .file-drop");
+      if (!target) return;
+      if (target.dataset.route) play(target.dataset.route);
+      else if (target.matches(".league-button")) play("cup");
+      else if (target.matches(".promo-next")) play(target.previousElementSibling.dataset.route, true);
+      else play(currentRoute(), !target.matches(".primary, .file-drop"));
+    }, true);
   }
 
   // src/ui/tools/emso.mjs
@@ -3443,6 +3858,9 @@
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();
+    initLeague();
+    initSound();
+    initShowtime();
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init, { once: true });
