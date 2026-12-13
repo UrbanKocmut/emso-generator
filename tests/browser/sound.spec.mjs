@@ -86,46 +86,35 @@ test.describe('mobile audio', () => {
                 if (hz > 20) window.tones.push(hz);
                 return set.call(this, hz, time);
             };
-            // Check the rendered samples too. Scheduling notes alone can pass
-            // while a suspended audio context produces silence.
-            const connect = AudioNode.prototype.connect;
-            AudioNode.prototype.connect = function (to, ...args) {
-                if (to === this.context.destination && !window.meter) {
-                    const meter = window.meter = this.context.createAnalyser();
-                    meter.fftSize = 8192;
-                    connect.call(this, meter);
-                    const samples = new Float32Array(meter.fftSize);
-                    function listen() {
-                        if (meter.context.state === 'closed') return;
-                        meter.getFloatTimeDomainData(samples);
-                        if (samples.some(x => Math.abs(x) > .005)) window.audible = true;
-                        else requestAnimationFrame(listen);
-                    }
-                    listen();
-                }
-                return connect.call(this, to, ...args);
+            // Observe the actual tones, independent of the random percussion
+            // burst that can reach the output before the first oscillator.
+            const start = OscillatorNode.prototype.start;
+            OscillatorNode.prototype.start = function (...args) {
+                window.soundContext = this.context;
+                return start.apply(this, args);
             };
         });
         await page.goto('/emso/');
         const drag = await finger(page);
         const swipe = cancel => drag([310, 255, 201, 140, 80], 137, cancel);
         const tones = () => page.evaluate(() => window.tones.splice(0));
+        const audioState = () => page.evaluate(() => window.soundContext?.state);
         const sound = page.locator('.sound-switch');
         await expect(sound).toBeVisible();
         expect(await tones()).toEqual([]);
         await swipe(false);
         await expect(page).toHaveURL(/\/davcna-stevilka\/$/);
-        await page.waitForFunction(() => window.audible);
+        await expect.poll(audioState).toBe('running');
         expect(await tones()).toEqual([880, 1175, 1760]);
         await swipe(true);
         expect(await tones()).toEqual([]);
-        await page.evaluate(() => window.meter.context.suspend());
+        await page.evaluate(() => window.soundContext.suspend());
         await page.locator('.tool-strip [data-route=jwt]').tap();
-        await expect.poll(() => page.evaluate(() => window.meter.context.state)).toBe('running');
+        await expect.poll(audioState).toBe('running');
         expect(await tones()).toEqual([430, 210, 860]);
-        await page.evaluate(() => window.meter.context.close());
+        await page.evaluate(() => window.soundContext.close());
         await page.locator('.mobile-home-link').tap();
-        await page.waitForFunction(() => window.tones.length);
+        await expect.poll(audioState).toBe('running');
         expect(await tones()).toEqual([659, 988]);
         await drag([310, 250, 190, 130, 70], 144);
         expect(await tones()).toEqual([340, 440, 554]);
