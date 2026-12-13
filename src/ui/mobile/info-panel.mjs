@@ -21,12 +21,9 @@ export function initMobileInfoRail() {
     }
 
     function syncInfoGeometry() {
-        if (isMobileInfoViewport()) {
-            document.body.style.setProperty("--mobile-nav-height",
-                masthead.getBoundingClientRect().height + "px");
-        } else {
-            document.body.style.removeProperty("--mobile-nav-height");
-        }
+        // The landscape tool rail and portrait info drawer share this boundary.
+        document.body.style.setProperty("--mobile-nav-height",
+            masthead.getBoundingClientRect().height + "px");
     }
 
     function matchingTouch(touches, identifier) {
@@ -85,6 +82,7 @@ export function initMobileInfoRail() {
             !isMobileInfoViewport() ||
             currentRoute() !== "overview" ||
             event.touches.length !== 1 ||
+            window.visualViewport?.scale > 1 ||
             surface.classList.contains("is-swipe-settling")
         ) {
             return;

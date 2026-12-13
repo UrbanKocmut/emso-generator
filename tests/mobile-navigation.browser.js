@@ -268,10 +268,16 @@ const checks = [
             assertRoute(page, "pdf");
         }
     }],
-    ["A swipe after vertical scrolling resets the destination to the page top", async () => {
+    ["A field keeps horizontal drags and a swipe outside it resets the destination scroll", async () => {
         const page = await openPage("emso");
-        page.win.scrollTo({ top: 450, behavior: "instant" });
+        const field = page.doc.getElementById("emso-count");
+        const rect = field.getBoundingClientRect();
+        page.win.scrollBy({ top: rect.top + rect.height / 2 - 280, behavior: "instant" });
+        assert(page.doc.elementFromPoint(300, 280) === field, "The touch missed the input");
         swipe(page);
+        assertRoute(page, "emso");
+        assert(page.win.scrollY > 0, "The field drag lost the current position");
+        swipe(page, Math.ceil(rect.right) + 8, 100);
         await delay(400);
         assertRoute(page, "vat");
         assert(page.win.scrollY === 0, "The destination retained the previous tool's scroll position");

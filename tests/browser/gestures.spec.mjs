@@ -37,3 +37,32 @@ test('reduced motion, vertical gesture arbitration and orientation changes retai
     await expect(page.locator('#mobile-info-rail')).toHaveAttribute('inert', '');
     await context.close();
 });
+
+test('horizontal touch drags stay in the input and read-only output editors', async ({ browser }) => {
+    const context = await browser.newContext({
+        viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', serviceWorkers: 'block'
+    });
+    const page = await context.newPage();
+    await page.goto('/json/');
+    await page.locator('#json-input').fill('{"keep":"here"}');
+    await page.locator('#json-format').tap();
+    const client = await context.newCDPSession(page);
+    for (const selector of ['#json-input', '#json-output']) {
+        const editor = page.locator(selector);
+        const y = await editor.evaluate(element => {
+            element.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const rect = element.getBoundingClientRect();
+            return rect.y + rect.height / 2;
+        });
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 275, y }] });
+        for (let x = 250; x >= 75; x -= 25) {
+            await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect(page.locator('.is-swiping, .is-swipe-settling')).toHaveCount(0);
+        await expect(page).toHaveURL(/\/json\/$/);
+        await expect(editor).toHaveValue(/here/);
+    }
+    await context.close();
+});

@@ -1550,7 +1550,7 @@
     files,
     artifacts,
     navigate,
-    appVersion: "55287cfd38163e7847721ac589fbfd34f5fdd0da8808ced7fc48b20f118c5bd8",
+    appVersion: "1beefb6d8e48a65046113f2879b7621c58b326a573ee10a907e1a62bcba58cb2",
     onInvalidate: (tool) => showArtifact(tool, null),
     onResult(tool, success) {
       window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success } }));
@@ -1568,7 +1568,7 @@
       status.textContent = localizedError(error);
       status.classList.add("is-error");
     } });
-    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "55287cfd38163e7847721ac589fbfd34f5fdd0da8808ced7fc48b20f118c5bd8", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
+    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "1beefb6d8e48a65046113f2879b7621c58b326a573ee10a907e1a62bcba58cb2", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
     const lifetime = new AbortController();
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
@@ -1652,14 +1652,10 @@
       return window.innerWidth <= 640 && window.innerWidth <= window.innerHeight;
     }
     function syncInfoGeometry() {
-      if (isMobileInfoViewport()) {
-        document.body.style.setProperty(
-          "--mobile-nav-height",
-          masthead.getBoundingClientRect().height + "px"
-        );
-      } else {
-        document.body.style.removeProperty("--mobile-nav-height");
-      }
+      document.body.style.setProperty(
+        "--mobile-nav-height",
+        masthead.getBoundingClientRect().height + "px"
+      );
     }
     function matchingTouch(touches, identifier) {
       return Array.from(touches).find(function(touch) {
@@ -1709,7 +1705,7 @@
       gesture = null;
     }
     function startGesture(event, fromRail) {
-      if (!isMobileInfoViewport() || currentRoute() !== "overview" || event.touches.length !== 1 || surface.classList.contains("is-swipe-settling")) {
+      if (!isMobileInfoViewport() || currentRoute() !== "overview" || event.touches.length !== 1 || window.visualViewport?.scale > 1 || surface.classList.contains("is-swipe-settling")) {
         return;
       }
       const touch = event.touches[0];
@@ -1967,7 +1963,7 @@
       } else {
         resetGesture();
       }
-      if (!isSwipeViewport() || event.touches.length !== 1) {
+      if (!isSwipeViewport() || event.touches.length !== 1 || window.visualViewport?.scale > 1 || event.target.closest("input, textarea, select, [contenteditable], pre, .code-block")) {
         return;
       }
       const route = currentRoute();

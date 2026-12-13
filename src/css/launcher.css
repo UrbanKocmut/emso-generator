@@ -262,7 +262,7 @@
     .filters svg { display: none; }
 }
 @media (max-width: 640px) {
-    .overview-panel { padding: 0 14px; }
+    .overview-panel { padding: 0 14px; container: launcher / inline-size; }
     .overview-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .launcher-head { padding: 20px 0 16px; gap: 15px 4px; }
     .launcher-head h1 { font-size: clamp(25px, 7.5vw, 37px); }
@@ -286,6 +286,10 @@
     }
     .overview-grid .tool-card:is(:last-child, :nth-last-child(1 of :not([hidden]))) .card-art { inset: 0 auto 0 3%; height: 100%; width: 36%; }
     .overview-grid .tool-card:is(:last-child, :nth-last-child(1 of :not([hidden]))) .orbit { inset: 0 auto 0 4%; width: 35%; height: 100%; }
+}
+@container launcher (max-width: 320px) {
+    .filters svg { display: none; }
+    .filters button { font-size: 12px; padding-inline: 2px; }
 }
 @media (max-width: 375px) {
     :root { --tile-gap: 9px; }

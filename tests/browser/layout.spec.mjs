@@ -45,6 +45,80 @@ for (const width of [639, 640, 641, 859, 860, 861, 1179, 1180, 1181]) {
     });
 }
 
+test('landscape navigation clears cutouts and keeps the selected tool visible through rotation', async ({ browser }) => {
+    const context = await browser.newContext({
+        viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', serviceWorkers: 'block'
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('#mobile-info-hint').tap();
+    await page.setViewportSize({ width: 620, height: 540 });
+    await expect(page.locator('#mobile-info-hint')).toBeHidden();
+    await expect(page.locator('#mobile-info-rail')).toHaveAttribute('inert', '');
+    await page.locator('.tool-card[data-route="image-resizer"]').tap();
+    await page.addStyleTag({ content: '@media (orientation: landscape) { :root { --safe-left: 46px; --safe-right: 46px; --safe-bottom: 21px; } }' });
+    await page.evaluate(() => document.fonts.ready);
+    const selected = page.locator('.sidebar [aria-current]');
+    for (const [width, height] of [[568, 320], [844, 390], [896, 414], [932, 430], [1024, 480], [960, 600]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => selected.evaluate(link => {
+            const tab = link.getBoundingClientRect();
+            const rail = link.closest('.sidebar').getBoundingClientRect();
+            const inside = [...link.querySelectorAll('img, strong')].every(item => {
+                const r = item.getBoundingClientRect();
+                return r.left >= tab.left - 1 && r.right <= tab.right + 1 &&
+                    r.top >= tab.top - 1 && r.bottom <= tab.bottom + 1;
+            });
+            return inside && rail.left >= 46 && tab.top >= rail.top - 1 &&
+                tab.bottom <= Math.min(rail.bottom, innerHeight - 21) + 1 &&
+                link.contains(document.elementFromPoint(tab.x + tab.width / 2, tab.y + tab.height / 2));
+        }), { message: 'Selected tool is readable and tappable at ' + width }).toBe(true);
+        if (height <= 500) await expect(page.locator('.sidebar .mobile-home-link')).toBeVisible();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(selected).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.sidebar')).toHaveCSS('position', 'fixed');
+    await context.close();
+});
+
+test('cutouts leave room for the animated toolbar, filters and both dialogs', async ({ browser }) => {
+    const context = await browser.newContext({
+        viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true,
+        reducedMotion: 'no-preference', serviceWorkers: 'block'
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.addStyleTag({ content: `
+        @media (orientation: landscape) { :root { --safe-left: 50px; --safe-right: 50px; --safe-bottom: 21px; } }
+        @media (orientation: portrait) { :root { --safe-top: 54px; --safe-bottom: 34px; } }
+    ` });
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of [[667, 375], [386, 296], [320, 385]]) {
+        await page.setViewportSize({ width, height });
+        const side = width > height ? 50 : 0;
+        const positions = await page.locator('.masthead a, .masthead button:visible, .filters button').evaluateAll(
+            elements => elements.map(element => element.getBoundingClientRect().toJSON())
+        );
+        for (const rect of positions) {
+            expect(rect.left).toBeGreaterThanOrEqual(side - 1);
+            expect(rect.right).toBeLessThanOrEqual(width - side + 1);
+        }
+    }
+    for (const [opener, panel] of [['.launcher-head .league-button', '#league'], ['#install-help-button', '#install-guide']]) {
+        await page.locator(opener).tap();
+        const dialog = page.locator(panel);
+        await expect(dialog).toBeVisible();
+        await dialog.evaluate(element => element.getAnimations().forEach(animation => animation.finish()));
+        const box = await dialog.boundingBox();
+        expect(box.y).toBeGreaterThanOrEqual(54);
+        expect(box.y + box.height).toBeLessThanOrEqual(385 - 34);
+        await dialog.locator('.guide-close').tap();
+        await expect(dialog).toBeHidden();
+    }
+    await context.close();
+});
+
 test('real-engine and mobile gesture regressions', async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: true, serviceWorkers: 'block' });
     const page = await context.newPage();

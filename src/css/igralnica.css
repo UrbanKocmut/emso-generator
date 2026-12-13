@@ -1,6 +1,6 @@
 @font-face {
     font-family: Nunito;
-    src: url("../../fonts/Nunito-Variable.ttf") format("truetype");
+    src: url("../../fonts/Nunito-Variable.woff2") format("woff2");
     font-weight: 200 1000;
     font-display: swap;
 }
@@ -26,6 +26,7 @@ body {
     font: 550 16px/1.5 Nunito, "IBM Plex Sans", sans-serif;
     min-height: 100svh;
     background: var(--paper);
+    padding-inline: var(--safe-left) var(--safe-right);
 }
 :focus-visible { outline: 3px solid #ffdc72; outline-offset: 3px; }
 ::selection { color: #14112d; background: #d7bcff; }
@@ -56,6 +57,7 @@ button svg, .card-arrow svg, .promo svg {
 
 .masthead {
     position: relative;
+    container: toolbar / inline-size;
     z-index: 46;
     justify-content: flex-start;
     width: var(--shell-width);
@@ -136,8 +138,12 @@ button svg, .card-arrow svg, .promo svg {
 @supports not selector(:popover-open) { .masthead-meta .install-help-button, .install-guide { display: none; } }
 
 .install-guide, #league {
+    inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     width: min(420px, calc(100% - 28px));
-    max-height: calc(100dvh - 40px);
+    max-width: calc(100% - var(--safe-left) - var(--safe-right) - 24px);
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 40px);
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 26px;
     border: 1px solid #a68cec61;
     border-radius: 26px;
@@ -172,7 +178,7 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
     background: #1a1834e8;
     border: var(--line);
     border-radius: 24px;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - var(--mobile-nav-height, 0px) - 24px - var(--safe-bottom));
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #938bcf7a transparent;
@@ -274,7 +280,8 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
     .masthead { padding-block: 10px; }
     .wordmark { font-size: 34px; }
 }
-@media (max-width: 860px) {
+@media (max-width: 860px),
+       (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
     :root { --shell-width: calc(100% - 36px); }
     .masthead { gap: 8px; padding-block: max(12px, var(--safe-top)) 12px; }
     .masthead .league-button { margin-right: 0; }
@@ -282,7 +289,8 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
     .app-shell { margin-top: 0; }
     .sidebar {
         padding: 5px;
-        top: 0;
+        top: var(--safe-top);
+        max-height: none;
         border: 0;
         border-bottom: var(--line);
         background: #100e26ec;
@@ -352,6 +360,8 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
         align-items: flex-start;
         gap: 8px;
         height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 20px max(20px, var(--safe-left)) max(20px, var(--safe-bottom));
         font: 700 16px/1.4 Nunito, sans-serif;
     }
@@ -364,11 +374,28 @@ body:has(.wordmark[aria-current="page"]) .sidebar { display: none; }
     .masthead { gap: 4px; padding-inline: 9px; }
     .masthead :is(button,.button) { width: 36px; height: 38px; }
 }
+/* The toolbar can be much narrower than the viewport between display cutouts. */
+@media (min-width: 641px) {
+    @container toolbar (max-width: 600px) {
+        .masthead .league-button { width: 44px; padding: 0; }
+        .masthead .league-button span { display: none; }
+    }
+}
+@container toolbar (max-width: 282px) {
+    .wordmark > span { display: none; }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+    .masthead .mobile-info-hint, .mobile-info-rail { display: none; }
+    .masthead:has(.mobile-info-hint:not([hidden])) .league-button { display: inline-flex; }
+}
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
     .app-shell { grid-template-columns: 66px minmax(0, 1fr); gap: 10px; }
-    .sidebar { top: 0; max-height: 100dvh; padding: 3px; }
-    .tool-nav { flex-direction: column; }
-    .tool-nav-link, .tool-nav-link.mobile-home-link { width: 100%; min-width: 0; min-height: 50px; }
-    .masthead .mobile-info-hint, .mobile-info-rail { display: none; }
-    .masthead .league-button { display: inline-flex; }
+    /* Centering a tab uses the rail's client height, including before the masthead scrolls away. */
+    .sidebar {
+        height: calc(100dvh - var(--mobile-nav-height, 70px) - var(--safe-bottom));
+        padding: 3px;
+        overscroll-behavior-y: contain;
+    }
+    .tool-nav { flex-direction: column; height: auto; }
+    .tool-nav-link, .tool-nav-link.mobile-home-link { width: 100%; min-width: 0; min-height: 50px; padding-inline: 1px; }
 }

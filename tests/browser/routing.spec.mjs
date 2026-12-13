@@ -64,7 +64,7 @@ test('the last mobile tab stays visible when the bundled font replaces a narrowe
     await page.setViewportSize({ width: 390, height: 844 });
     let captureFont;
     const pendingFont = new Promise(resolve => { captureFont = resolve; });
-    await page.route('**/Nunito-Variable.ttf', captureFont, { times: 1 });
+    await page.route('**/Nunito-Variable.woff2', captureFont, { times: 1 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.addStyleTag({ content: `
         @font-face {

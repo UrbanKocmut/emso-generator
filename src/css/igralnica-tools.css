@@ -464,7 +464,7 @@
     .structure-part p { font-size: 12px; }
 }
 
-@media (max-width: 640px) and (min-height: 450px) {
+@media (max-width: 640px) and (min-height: 450px) and (orientation: portrait) {
     .pdf-tool-panel:has(.pdf-page-card) .pdf-download-button {
         position: fixed;
         z-index: 30;

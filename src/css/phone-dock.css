@@ -19,7 +19,7 @@
         box-shadow: inset 0 1px #ffffff18, 0 10px 24px #03021cb3, 0 0 0 4px #0f0c2559;
         scroll-snap-type: x proximity;
         overscroll-behavior-x: contain;
-        touch-action: pan-x;
+        touch-action: pan-x pinch-zoom;
     }
     .tool-nav { --slots: 5; width: 100%; gap: 2px; }
     @media (min-width: 490px) { .tool-nav { --slots: 7; } }

@@ -1,18 +1,18 @@
 "use strict";
 
 self.DELAVNICA_PRECACHE = Object.freeze({
-    "version": "10f67e0c06145ba07014ef0dcc4610f995620848d58b2d718901bd44f9183f2c",
-    "totalBytes": 17456543,
+    "version": "8759e46442e18e5c2060ccc5de8eab3c4f801b21c5447dcbc85875372a96d2b4",
+    "totalBytes": 17325178,
     "entries": [
         {
             "url": "./agents/index.html",
-            "revision": "c741187cabcc0cb7fa964f9bf127b3bce78d62c2585bea577fe124166c25d481",
+            "revision": "5ef5e3687c67825e1936ff318fb72df3f26823e5acfc4c7240294cea8bf95a13",
             "size": 27818
         },
         {
             "url": "./assets/css/toolbox.css",
-            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
-            "size": 107729
+            "revision": "6128661a3eeed10791f85c8400955dcc0c154a91f4e0c0dcf4a9f75a3314369b",
+            "size": 108836
         },
         {
             "url": "./assets/icons/apple-touch-icon.png",
@@ -216,8 +216,8 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/js/toolbox-ui.js",
-            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
-            "size": 164015
+            "revision": "6efc67a83490b599b1f578123a2a9c8c3d85a0f6319aaf9638963be8a74dda14",
+            "size": 164041
         },
         {
             "url": "./assets/screenshots/delavnica-mobile.png",
@@ -251,13 +251,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/v2/toolbox-ui.js",
-            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
-            "size": 164015
+            "revision": "6efc67a83490b599b1f578123a2a9c8c3d85a0f6319aaf9638963be8a74dda14",
+            "size": 164041
         },
         {
             "url": "./assets/v2/toolbox.css",
-            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
-            "size": 107729
+            "revision": "6128661a3eeed10791f85c8400955dcc0c154a91f4e0c0dcf4a9f75a3314369b",
+            "size": 108836
         },
         {
             "url": "./assets/v3/tool-registry.js",
@@ -266,13 +266,13 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./assets/v3/toolbox-ui.js",
-            "revision": "bc8aa260ddd3678c4bcdd66d59722112c79e6f22c4529a378fe59c464af0e1da",
-            "size": 164015
+            "revision": "6efc67a83490b599b1f578123a2a9c8c3d85a0f6319aaf9638963be8a74dda14",
+            "size": 164041
         },
         {
             "url": "./assets/v3/toolbox.css",
-            "revision": "bab1732ddf5a11126b8d0c112080cad6506ae558a3e57b9d4135711d54992b1c",
-            "size": 107729
+            "revision": "6128661a3eeed10791f85c8400955dcc0c154a91f4e0c0dcf4a9f75a3314369b",
+            "size": 108836
         },
         {
             "url": "./assets/vendor/README.md",
@@ -1345,9 +1345,9 @@ self.DELAVNICA_PRECACHE = Object.freeze({
             "size": 4385
         },
         {
-            "url": "./fonts/Nunito-Variable.ttf",
-            "revision": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
-            "size": 276932
+            "url": "./fonts/Nunito-Variable.woff2",
+            "revision": "6d11f3a35e4df71fd3ae0d564f8429b69b523a8bb3d95672fa5bea031b761d57",
+            "size": 142168
         },
         {
             "url": "./image-resizer/index.html",
@@ -1406,7 +1406,7 @@ self.DELAVNICA_PRECACHE = Object.freeze({
         },
         {
             "url": "./tools.json",
-            "revision": "1df46be2fd6037bad242779a7579a0ec1c5f04c5c630258642dc6f5ff390145b",
+            "revision": "c81ad69f5bf626b65aea46a318a6cd705c6aa3442fa61b4d6c7e3fb04264e8ec",
             "size": 18094
         },
         {

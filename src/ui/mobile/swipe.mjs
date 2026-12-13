@@ -147,7 +147,10 @@ export function initSwipeNavigation() {
         } else {
             resetGesture();
         }
-        if (!isSwipeViewport() || event.touches.length !== 1) {
+        // Leave text selection, editor scrolling and magnified page panning to the browser.
+        if (!isSwipeViewport() || event.touches.length !== 1 ||
+            window.visualViewport?.scale > 1 ||
+            event.target.closest("input, textarea, select, [contenteditable], pre, .code-block")) {
             return;
         }
 
