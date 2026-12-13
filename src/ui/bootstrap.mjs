@@ -34,13 +34,13 @@ function init() {
     initImageResizer();
     initKeyboardShortcuts();
     initMobileInfoRail();
-    initSwipeNavigation();
-    initMobileStage();
+    const playSwipe = initSound();
+    initSwipeNavigation(playSwipe);
+    initMobileStage(playSwipe);
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();
     initLeague();
-    initSound();
     initShowtime();
 }
 

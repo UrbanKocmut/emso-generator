@@ -1,4 +1,6 @@
 import { currentRoute } from './router.mjs';
+import { cueWav } from './cue-wav.mjs';
+import { showToast } from './shared.mjs';
 
 // Frequencies, note spacing and envelopes match the motion of the props.
 // Short sweeps give the seal, calculator and latch a percussive attack.
@@ -30,10 +32,11 @@ const impacts = {
 
 export function initSound() {
     const button = document.querySelector('.sound-switch');
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
+    const Context = window.AudioContext || window.webkitAudioContext;
     let context;
     let noise;
+    let media;
+    let cue = 0;
     let muted = false;
     const key = 'delavnica.muted';
     try { muted = localStorage.getItem(key) === '1'; } catch { /* Optional preference */ }
@@ -56,18 +59,41 @@ export function initSound() {
             source.buffer = noise;
             band.type = 'bandpass';
             band.frequency.value = hz;
-            gain.gain.setValueAtTime(.09, start + offset);
+            gain.gain.setValueAtTime(.13, start + offset);
             gain.gain.exponentialRampToValueAtTime(.0001, start + offset + length);
             source.connect(band).connect(gain).connect(context.destination);
             source.start(start + offset, 0, length);
         }
     }
-    function play(id, short = false) {
+    async function play(id, short = false, preview = false) {
         if (muted || document.hidden) return;
+        const voice = voices[id] || voices.overview;
+        const ticket = ++cue;
+        const current = () => cue === ticket && !muted && !document.hidden;
+        const fallback = async () => {
+            if (!current()) return;
+            try {
+                media ||= new Audio();
+                media.src = cueWav(voice, short);
+                await media.play();
+            } catch {
+                if (preview && current()) showToast('Brskalnik ne more predvajati zvoka.');
+            }
+        };
+        if (!Context) return fallback();
         try {
-            context ||= new Audio();
-            if (context.state === 'suspended') void context.resume().catch(() => {});
-            const [type, notes, step, length, bend] = voices[id] || voices.overview;
+            if (!context || context.state === 'closed') {
+                context = new Context();
+                noise = null;
+            }
+            if (context.state !== 'running') {
+                // Mobile browsers can interrupt audio on backgrounding. Resume
+                // in the gesture, and never replay stale cues after a late wake.
+                await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, 300))]);
+                if (!current()) return;
+                if (context.state !== 'running') return fallback();
+            }
+            const [type, notes, step, length, bend] = voice;
             const start = context.currentTime;
             const duration = short ? .075 : length;
             if (!short) clickTrack(id, start);
@@ -79,27 +105,30 @@ export function initSound() {
                 osc.frequency.setValueAtTime(hz, time);
                 osc.frequency.exponentialRampToValueAtTime(hz * bend, time + duration);
                 gain.gain.setValueAtTime(0, time);
-                gain.gain.linearRampToValueAtTime(short ? .026 : .048, time + .006);
-                gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+                gain.gain.linearRampToValueAtTime(short ? .085 : .16, time + .006);
+                gain.gain.exponentialRampToValueAtTime(.0005, time + duration);
                 osc.connect(gain).connect(context.destination);
                 osc.start(time);
                 osc.stop(time + duration + .005);
             }
-        } catch { button.hidden = true; }
+        } catch { fallback(); }
     }
     sync();
-    button.addEventListener('click', () => {
+    button.addEventListener('click', event => {
         muted = !muted;
         try {
             if (muted) localStorage.setItem(key, '1');
             else localStorage.removeItem(key);
         } catch { /* Keep it in memory when storage is disabled. */ }
-        if (muted && context) {
-            void context.close().catch(() => {});
+        if (muted) {
+            cue++;
+            media?.pause();
+            if (context && context.state !== 'closed') void context.close().catch(() => {});
             context = null;
+            noise = null;
         }
         sync();
-        if (!muted) play('overview');
+        if (!muted && event.isTrusted) play('overview', false, true);
     });
 
     // Only deliberate interactions unlock audio. Auto-formatting and agent
@@ -113,4 +142,7 @@ export function initSound() {
         else if (target.matches('.promo-next')) play(target.previousElementSibling.dataset.route, true);
         else play(currentRoute(), !target.matches('.primary, .file-drop'));
     }, true);
+    return function playSwipe(event, route) {
+        if (event.isTrusted) play(route);
+    };
 }

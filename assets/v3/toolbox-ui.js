@@ -1,4 +1,178 @@
 (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __commonJS = (cb, mod) => function __require() {
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+
+  // assets/js/tool-registry.js
+  var require_tool_registry = __commonJS({
+    "assets/js/tool-registry.js"(exports, module) {
+      (function(root2) {
+        "use strict";
+        const tools3 = [
+          {
+            id: "emso",
+            path: "emso/",
+            title: "Generator EM\u0160O",
+            name: "EM\u0160O",
+            subtitle: "Generator",
+            group: "generate",
+            caption: "Generator \u0161tevilk",
+            rival: "vat",
+            pitch: "Ustvari testne \u0161tevilke za svoj obrazec.",
+            description: "Testni slovenski identifikatorji z veljavno kontrolo ter izbiro datuma in spola."
+          },
+          {
+            id: "vat",
+            path: "davcna-stevilka/",
+            title: "Generator SI DDV",
+            name: "SI DDV",
+            subtitle: "Generator",
+            group: "generate",
+            caption: "Dav\u010Dne \u0161tevilke",
+            rival: "emso",
+            pitch: "Preizkusi obrazec s testno dav\u010Dno \u0161tevilko.",
+            description: "Izmi\u0161ljene slovenske dav\u010Dne \u0161tevilke, ki prestanejo kontrolo po modulu 11."
+          },
+          {
+            id: "jwt",
+            path: "jwt/",
+            title: "Preverjanje JWT",
+            name: "JWT",
+            subtitle: "Preverjanje",
+            group: "code",
+            caption: "Preverjanje \u017Eetona",
+            rival: "jwt-generator",
+            pitch: "Preveri podpis in veljavnost \u017Eetona.",
+            description: "Raz\u010Dlenite zahtevke, preverite \u010Dasovno veljavnost in podpis z Web Crypto."
+          },
+          {
+            id: "json",
+            path: "json/",
+            title: "Formatiranje JSON",
+            name: "JSON",
+            subtitle: "Formatiranje",
+            group: "code",
+            caption: "Oblikovanje podatkov",
+            rival: "xml",
+            pitch: "Razvozlaj \u0161e tako zapleten JSON.",
+            description: "Prilepite strnjen JSON in takoj dobite \u010Dist, berljiv izpis."
+          },
+          {
+            id: "qif",
+            path: "sparkasse-csv-qif/",
+            title: "Sparkasse CSV v QIF",
+            name: "CSV/QIF",
+            subtitle: "Pretvornik Sparkasse",
+            group: "files",
+            caption: "Pretvornik Sparkasse",
+            rival: "pdf",
+            pitch: "Pretvori izpiske Sparkasse v QIF.",
+            description: "Lokalno pretvorite izvoze transakcij Sparkasse v datoteke QIF za uvoz."
+          },
+          {
+            id: "pdf",
+            path: "pdf/",
+            title: "Zdru\u017Eevanje PDF-jev",
+            name: "PDF",
+            subtitle: "Zdru\u017Eevanje",
+            group: "files",
+            caption: "Zdru\u017Eevanje strani",
+            rival: "image-resizer",
+            pitch: "Sestavi en PDF iz ve\u010D dokumentov.",
+            description: "Zdru\u017Eite dokumente, uredite vrstni red strani, jih zavrtite ali izbri\u0161ite in prenesite nov PDF."
+          },
+          {
+            id: "xml",
+            path: "xml/",
+            title: "Formatiranje XML",
+            name: "XML",
+            subtitle: "Formatiranje",
+            group: "code",
+            caption: "Urejanje oznak",
+            rival: "json",
+            pitch: "Uredi oznake in zamike z enim klikom.",
+            description: "Oblikujte XML z ohranjenimi oznakami, komentarji in me\u0161ano vsebino."
+          },
+          {
+            id: "jwt-generator",
+            path: "jwt-generator/",
+            title: "Generator JWT",
+            name: "JWT+",
+            subtitle: "Generator",
+            group: "generate",
+            caption: "Generator \u017Eetona",
+            rival: "jwt",
+            pitch: "Ustvari in podpi\u0161i svoj testni \u017Eeton.",
+            description: "Ustvarite \u017Eeton z zahtevki in podpisom HMAC prek Web Crypto."
+          },
+          {
+            id: "image-resizer",
+            path: "image-resizer/",
+            title: "Sprememba velikosti slik",
+            name: "Slike",
+            subtitle: "Sprememba velikosti",
+            group: "files",
+            caption: "Prilagodi velikost",
+            rival: "qif",
+            pitch: "Pomanj\u0161aj celo galerijo naenkrat.",
+            description: "Prilagodite ve\u010D slik JPEG, PNG ali WebP ter jih prenesite posamezno ali kot ZIP."
+          }
+        ];
+        tools3.overview = {
+          id: "overview",
+          path: "",
+          title: "Delavnica",
+          description: "Zasebna spletna orodja za testne podatke, PDF, pregled in ustvarjanje JWT, oblikovanje JSON in XML, Sparkasse CSV ter velikost slik."
+        };
+        const pageTitles = {
+          overview: "EM\u0160O, JSON, XML, JWT, CSV, PDF in slike \u2014 Delavnica",
+          emso: "EM\u0160O generator za testne podatke \u2014 Delavnica",
+          vat: "Generator slovenskih dav\u010Dnih \u0161tevilk \u2014 Delavnica",
+          jwt: "JWT: raz\u010Dlenitev, zahtevki in preverjanje podpisa \u2014 Delavnica",
+          json: "Oblikovanje JSON brez izgube \u0161tevilskih zapisov \u2014 Delavnica",
+          qif: "Pretvorba Sparkasse CSV v QIF \u2014 Delavnica",
+          pdf: "Zdru\u017Eevanje, vrstni red in vrtenje strani PDF \u2014 Delavnica",
+          xml: "Oblikovanje XML z ohranjeno vsebino \u2014 Delavnica",
+          "jwt-generator": "Generator podpisanih JWT s HMAC \u2014 Delavnica",
+          "image-resizer": "Sprememba velikosti slik in prenos ZIP \u2014 Delavnica"
+        };
+        [tools3.overview].concat(tools3).forEach(function(page) {
+          page.pageTitle = pageTitles[page.id];
+        });
+        if (typeof module === "object" && module.exports) {
+          module.exports = tools3;
+        }
+        root2.ToolboxTools = tools3;
+      })(typeof globalThis !== "undefined" ? globalThis : exports);
+    }
+  });
+
   // src/ui/shared.mjs
   var core = window.ToolboxCore;
   var fileOutput = window.DelavnicaFileOutput;
@@ -1423,20 +1597,20 @@
   }
 
   // src/ui/router.mjs
-  var tools = window.ToolboxTools;
-  var TOOL_ROUTES = tools.map(function(tool) {
+  var import_tool_registry = __toESM(require_tool_registry(), 1);
+  var TOOL_ROUTES = import_tool_registry.default.map(function(tool) {
     return tool.id;
   });
   var ROUTE_SEQUENCE = ["overview"].concat(TOOL_ROUTES);
   var ROUTES = new Set(ROUTE_SEQUENCE);
-  var ROUTE_TITLES = Object.fromEntries(tools.map(function(tool) {
+  var ROUTE_TITLES = Object.fromEntries(import_tool_registry.default.map(function(tool) {
     return [tool.id, tool.pageTitle];
   }));
-  ROUTE_TITLES.overview = tools.overview.pageTitle;
+  ROUTE_TITLES.overview = import_tool_registry.default.overview.pageTitle;
   var renderedRoute = "";
   var root = new URL(window.DelavnicaRoot);
   var fileMode = window.location.protocol === "file:";
-  var pages = [tools.overview, ...tools];
+  var pages = [import_tool_registry.default.overview, ...import_tool_registry.default];
   function currentRoute() {
     const hash = window.location.hash.slice(1).toLowerCase();
     if (ROUTES.has(hash)) return hash;
@@ -1454,7 +1628,7 @@
   }
   function initToolNavigation() {
     document.documentElement.style.setProperty("--tool-route-count", String(ROUTE_SEQUENCE.length));
-    document.documentElement.style.setProperty("--tool-count", String(tools.length));
+    document.documentElement.style.setProperty("--tool-count", String(import_tool_registry.default.length));
     document.querySelectorAll("[data-route]").forEach((link) => {
       link.href = routeUrl(link.dataset.route);
     });
@@ -1566,7 +1740,7 @@
     files,
     artifacts,
     navigate,
-    appVersion: "76c122010150a2dbd2387c74b50f1496aec84bcc61aed23d853240647ca0705f",
+    appVersion: "b2896423ff9c56791783324acfd36584b4b68c39f1f25ab9aa0e78af8230341e",
     onInvalidate: (tool) => showArtifact(tool, null),
     onResult(tool, success) {
       window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success } }));
@@ -1584,7 +1758,7 @@
       status.textContent = localizedError(error);
       status.classList.add("is-error");
     } });
-    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "76c122010150a2dbd2387c74b50f1496aec84bcc61aed23d853240647ca0705f", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
+    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "b2896423ff9c56791783324acfd36584b4b68c39f1f25ab9aa0e78af8230341e", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
     const lifetime = new AbortController();
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
@@ -1864,7 +2038,7 @@
   var compact = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
   var transform = (x2) => "translate3d(" + x2 + "px,0,0)";
-  function initSwipeNavigation() {
+  function initSwipeNavigation(playSwipe) {
     const surface = byId("main-content");
     const track = surface.querySelector(".swipe-track");
     const header = document.querySelector(".masthead");
@@ -2029,6 +2203,7 @@
       const pulledBack = speed < -0.5 && distance < motion.travel * 0.5;
       if (panels[f.next] && !pulledBack && (flick || distance >= Math.min(110, Math.max(58, motion.travel * 0.2)))) {
         motion.goal = f.next;
+        playSwipe(event, ROUTE_SEQUENCE[f.next]);
       }
       settle();
     }, { passive: false });
@@ -2049,7 +2224,7 @@
   }
 
   // src/ui/mobile/reel.mjs
-  function initFeatureReel(reel, reduced2) {
+  function initFeatureReel(reel, reduced2, playSwipe) {
     const slides = [...reel.children];
     const dots = [...document.querySelectorAll(".feature-dots button")];
     let index = 0;
@@ -2113,7 +2288,9 @@
       const dx = start.x - event.clientX;
       const threshold = event.timeStamp - start.time < 230 ? 26 : reel.clientWidth * 0.19;
       const advance = event.type === "pointerup" && Math.abs(dx) > threshold;
+      const previous = index;
       select(index + (advance ? Math.sign(dx) : 0));
+      if (previous !== index) playSwipe(event, slides[index].dataset.route);
     }
     reel.addEventListener("pointerup", settle);
     reel.addEventListener("pointercancel", settle);
@@ -2136,12 +2313,12 @@
   }
 
   // src/ui/mobile/stage.mjs
-  function initMobileStage() {
+  function initMobileStage(playSwipe) {
     const compact2 = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
     const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
     const reel = document.querySelector(".feature-reel");
     if (!reel) return;
-    initFeatureReel(reel, reduced2);
+    initFeatureReel(reel, reduced2, playSwipe);
     const switcher = document.getElementById("quick-switch");
     const open = document.querySelector(".open-switch");
     const grip = switcher.querySelector(".switch-grip");
@@ -2584,11 +2761,11 @@
   }
 
   // src/ui/league.mjs
-  var tools2 = window.ToolboxTools;
+  var import_tool_registry2 = __toESM(require_tool_registry(), 1);
   var storageKey = "delavnica.league.v1";
   function scoresFrom(data) {
     const count2 = (n) => Number.isSafeInteger(n) && n >= 0 ? n : 0;
-    return Object.fromEntries(tools2.map(
+    return Object.fromEntries(import_tool_registry2.default.map(
       ({ id }) => [id, { views: count2(data?.[id]?.views), clicks: count2(data?.[id]?.clicks) }]
     ));
   }
@@ -2603,7 +2780,7 @@
     const art = (id) => new URL("assets/igralnica/" + id + ".webp", window.DelavnicaRoot).href;
     const total = (id) => scores[id].views + scores[id].clicks;
     function award() {
-      const best = Math.max(...tools2.map((tool) => total(tool.id)));
+      const best = Math.max(...import_tool_registry2.default.map((tool) => total(tool.id)));
       for (const crown of crowns) {
         const card = crown.closest(".tool-card");
         crown.hidden = !best || total(card.dataset.route) !== best;
@@ -2652,7 +2829,7 @@
       else award();
     }
     function standings() {
-      const sorted = [...tools2].sort((a, b) => total(b.id) - total(a.id));
+      const sorted = [...import_tool_registry2.default].sort((a, b) => total(b.id) - total(a.id));
       body.replaceChildren();
       let rank = 1;
       sorted.forEach(({ id, name, title }, index) => {
@@ -2683,7 +2860,7 @@
       if (event.target.closest("a")) dialog.close();
     });
     const panels = /* @__PURE__ */ new Map();
-    for (const tool of tools2) {
+    for (const tool of import_tool_registry2.default) {
       let rotate = function() {
         const candidate = others[turn++ % others.length];
         link.href = routeUrl(candidate.id);
@@ -2695,7 +2872,7 @@
       const promotion = document.querySelector(`[data-panel="${tool.id}"] .promo`);
       const link = promotion.querySelector("a");
       const next = promotion.querySelector("button");
-      const others = tools2.filter((candidate) => candidate !== tool);
+      const others = import_tool_registry2.default.filter((candidate) => candidate !== tool);
       let turn = others.findIndex((other) => other.id === tool.rival);
       next.hidden = false;
       next.addEventListener("click", rotate);
@@ -2892,6 +3069,45 @@
     launch();
   }
 
+  // src/ui/cue-wav.mjs
+  function cueWav([type, notes, step, length, bend], short) {
+    const rate = 16e3;
+    const duration = short ? 0.075 : length;
+    const count2 = short ? 1 : notes.length;
+    const noteFrames = Math.round(duration * rate);
+    const frames = Math.round(rate * step * (count2 - 1)) + noteFrames;
+    const bytes = new Uint8Array(44 + frames * 2);
+    const view = new DataView(bytes.buffer);
+    const label = (at, text) => bytes.set(new TextEncoder().encode(text), at);
+    label(0, "RIFF");
+    view.setUint32(4, bytes.length - 8, true);
+    label(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    label(36, "data");
+    view.setUint32(40, frames * 2, true);
+    for (let i2 = 0; i2 < count2; i2++) {
+      const first = Math.round(i2 * step * rate);
+      let phase = 0;
+      for (let j = 0; j < noteFrames; j++) {
+        const t = j / rate;
+        const envelope = Math.min(t / 6e-3, 1) * Math.exp(-6 * t / duration);
+        const sine = Math.sin(phase);
+        const wave = type === "triangle" ? 2 * Math.asin(sine) / Math.PI : sine;
+        const at = 44 + 2 * (first + j);
+        const value = wave * envelope * (short ? 4200 : 6800);
+        view.setInt16(at, view.getInt16(at, true) + value, true);
+        phase += 2 * Math.PI * notes[i2] * bend ** (t / duration) / rate;
+      }
+    }
+    return "data:audio/wav;base64," + btoa(String.fromCharCode(...bytes));
+  }
+
   // src/ui/sound.mjs
   var voices = {
     emso: ["triangle", [270, 640, 960], 0.066, 0.13, 0.59],
@@ -2917,10 +3133,11 @@
   };
   function initSound() {
     const button = document.querySelector(".sound-switch");
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
+    const Context = window.AudioContext || window.webkitAudioContext;
     let context;
     let noise;
+    let media;
+    let cue = 0;
     let muted = false;
     const key = "delavnica.muted";
     try {
@@ -2946,19 +3163,39 @@
         source.buffer = noise;
         band.type = "bandpass";
         band.frequency.value = hz;
-        gain.gain.setValueAtTime(0.09, start + offset);
+        gain.gain.setValueAtTime(0.13, start + offset);
         gain.gain.exponentialRampToValueAtTime(1e-4, start + offset + length);
         source.connect(band).connect(gain).connect(context.destination);
         source.start(start + offset, 0, length);
       }
     }
-    function play(id, short = false) {
+    async function play(id, short = false, preview = false) {
       if (muted || document.hidden) return;
+      const voice = voices[id] || voices.overview;
+      const ticket = ++cue;
+      const current = () => cue === ticket && !muted && !document.hidden;
+      const fallback = async () => {
+        if (!current()) return;
+        try {
+          media ||= new Audio();
+          media.src = cueWav(voice, short);
+          await media.play();
+        } catch {
+          if (preview && current()) showToast("Brskalnik ne more predvajati zvoka.");
+        }
+      };
+      if (!Context) return fallback();
       try {
-        context ||= new Audio();
-        if (context.state === "suspended") void context.resume().catch(() => {
-        });
-        const [type, notes, step, length, bend] = voices[id] || voices.overview;
+        if (!context || context.state === "closed") {
+          context = new Context();
+          noise = null;
+        }
+        if (context.state !== "running") {
+          await Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
+          if (!current()) return;
+          if (context.state !== "running") return fallback();
+        }
+        const [type, notes, step, length, bend] = voice;
         const start = context.currentTime;
         const duration = short ? 0.075 : length;
         if (!short) clickTrack(id, start);
@@ -2970,31 +3207,34 @@
           osc.frequency.setValueAtTime(hz, time);
           osc.frequency.exponentialRampToValueAtTime(hz * bend, time + duration);
           gain.gain.setValueAtTime(0, time);
-          gain.gain.linearRampToValueAtTime(short ? 0.026 : 0.048, time + 6e-3);
-          gain.gain.exponentialRampToValueAtTime(1e-4, time + duration);
+          gain.gain.linearRampToValueAtTime(short ? 0.085 : 0.16, time + 6e-3);
+          gain.gain.exponentialRampToValueAtTime(5e-4, time + duration);
           osc.connect(gain).connect(context.destination);
           osc.start(time);
           osc.stop(time + duration + 5e-3);
         }
       } catch {
-        button.hidden = true;
+        fallback();
       }
     }
     sync();
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       muted = !muted;
       try {
         if (muted) localStorage.setItem(key, "1");
         else localStorage.removeItem(key);
       } catch {
       }
-      if (muted && context) {
-        void context.close().catch(() => {
+      if (muted) {
+        cue++;
+        media?.pause();
+        if (context && context.state !== "closed") void context.close().catch(() => {
         });
         context = null;
+        noise = null;
       }
       sync();
-      if (!muted) play("overview");
+      if (!muted && event.isTrusted) play("overview", false, true);
     });
     document.addEventListener("click", (event) => {
       if (!event.isTrusted || event.defaultPrevented || button.contains(event.target) || event.target.matches("input[type=file]")) return;
@@ -3005,6 +3245,9 @@
       else if (target.matches(".promo-next")) play(target.previousElementSibling.dataset.route, true);
       else play(currentRoute(), !target.matches(".primary, .file-drop"));
     }, true);
+    return function playSwipe(event, route) {
+      if (event.isTrusted) play(route);
+    };
   }
 
   // src/ui/tools/emso.mjs
@@ -4056,13 +4299,13 @@
     initImageResizer();
     initKeyboardShortcuts();
     initMobileInfoRail();
-    initSwipeNavigation();
-    initMobileStage();
+    const playSwipe = initSound();
+    initSwipeNavigation(playSwipe);
+    initMobileStage(playSwipe);
     initToolFlights();
     initLauncherMotion();
     initWorkspaceMotion();
     initLeague();
-    initSound();
     initShowtime();
   }
   if (document.readyState === "loading") {

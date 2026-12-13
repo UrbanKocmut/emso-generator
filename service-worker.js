@@ -46,12 +46,25 @@ async function notifyClients(type) {
     });
 }
 
+async function precache(cache, request) {
+    const response = await fetch(request);
+    if (!response.ok) throw new Error("Precache request failed: " + request.url);
+    // A successful HTTP status can still deliver an empty script. Every
+    // published entry has content, even when the server omits its length.
+    if (!(Number(response.headers.get("Content-Length")) > 0) && !(await response.clone().blob()).size) {
+        throw new Error("Empty precache response: " + request.url);
+    }
+    await cache.put(request, response);
+}
+
 self.addEventListener("install", function (event) {
     event.waitUntil((async function () {
         await caches.delete(CACHE_NAME);
         const cache = await caches.open(CACHE_NAME);
         try {
-            await cache.addAll(PRECACHE_REQUESTS);
+            for (let i = 0; i < PRECACHE_REQUESTS.length; i += 12) {
+                await Promise.all(PRECACHE_REQUESTS.slice(i, i + 12).map(request => precache(cache, request)));
+            }
         } catch (error) {
             await caches.delete(CACHE_NAME);
             throw error;

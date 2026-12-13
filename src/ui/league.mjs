@@ -1,6 +1,6 @@
 import { currentRoute, routeUrl } from './router.mjs';
+import tools from '../../assets/js/tool-registry.js';
 
-const tools = window.ToolboxTools;
 const storageKey = 'delavnica.league.v1';
 
 function scoresFrom(data) {

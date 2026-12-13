@@ -5,7 +5,7 @@ const compact = matchMedia('(max-width: 860px), (orientation: landscape) and (ma
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const transform = x => 'translate3d(' + x + 'px,0,0)';
 
-export function initSwipeNavigation() {
+export function initSwipeNavigation(playSwipe) {
     const surface = byId('main-content');
     const track = surface.querySelector('.swipe-track');
     const header = document.querySelector('.masthead');
@@ -174,6 +174,8 @@ export function initSwipeNavigation() {
         const pulledBack = speed < -.5 && distance < motion.travel * .5;
         if (panels[f.next] && !pulledBack && (flick || distance >= Math.min(110, Math.max(58, motion.travel * .2)))) {
             motion.goal = f.next;
+            // Unlock audio on the touch itself, before the glide completes.
+            playSwipe(event, ROUTE_SEQUENCE[f.next]);
         }
         settle();
     }, { passive: false });

@@ -11,7 +11,10 @@ const check = process.argv.includes('--check');
 // migration paths for assets whose old versions cannot run the new HTML.
 const migrationAssets = new Map([
     ['assets/css/toolbox.css', 'assets/v3/toolbox.css'],
-    ...['tool-registry', 'toolbox-ui'].map(name => ['assets/js/' + name + '.js', 'assets/v3/' + name + '.js']),
+    ['assets/js/tool-registry.js', 'assets/v3/tool-registry.js'],
+    // The UI now includes its own registry. An old cached UI still needs a
+    // separate script, so use a new URL for pages without that script tag.
+    ['assets/js/toolbox-ui.js', 'assets/v4/toolbox-ui.js'],
     ...['pdf-loader', 'pwa', 'pdf-merger'].map(name => ['assets/js/' + name + '.js', 'assets/v2/' + name + '.js'])
 ]);
 async function contentVersion(outputs) {
@@ -52,7 +55,8 @@ async function main() {
     outputs.set('assets/js/toolbox-ui.js', await bundle('src/ui/bootstrap.mjs', false));
     for (const [original, alias] of migrationAssets) {
         outputs.set(alias, outputs.get(original) ?? (await fs.readFile(path.join(projectRoot, original), 'utf8')).replaceAll('\r\n', '\n'));
-        if (alias.startsWith('assets/v3/')) outputs.set(alias.replace('assets/v3/', 'assets/v2/'), outputs.get(alias));
+        if (alias.startsWith('assets/v4/')) outputs.set(alias.replace('assets/v4/', 'assets/v3/'), outputs.get(alias));
+        if (/^assets\/v[34]\//.test(alias)) outputs.set(alias.replace(/^assets\/v[34]\//, 'assets/v2/'), outputs.get(alias));
     }
     for (const [name, content] of outputs) if (name.endsWith('.html')) {
         let html = content;

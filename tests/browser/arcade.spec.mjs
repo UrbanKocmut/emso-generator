@@ -101,6 +101,32 @@ test('sound starts on interaction, has nine distinct cues and respects mute acro
     expect((await tones()).length).toBeGreaterThan(0);
 });
 
+test('without Web Audio, distinct local sound clips play and mute stops playback', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(window, 'AudioContext', { value: undefined });
+        Object.defineProperty(window, 'webkitAudioContext', { value: undefined });
+        window.clips = [];
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = async function () {
+            await play.call(this);
+            window.player = this;
+            window.clips.push(this.currentSrc);
+        };
+    });
+    await page.goto('/');
+    await page.locator('.tool-card[data-route=json]').click();
+    await page.waitForFunction(() => window.clips.length === 1);
+    await page.locator('.wordmark').click();
+    await page.waitForFunction(() => window.clips.length === 2);
+    const clips = await page.evaluate(() => window.clips);
+    expect(clips.every(url => url.startsWith('data:audio/wav;base64,'))).toBe(true);
+    expect(clips[0]).not.toBe(clips[1]);
+    await page.locator('.sound-switch').click();
+    expect(await page.evaluate(() => window.player.paused)).toBe(true);
+    await page.locator('.tool-card[data-route=pdf]').click();
+    expect(await page.evaluate(() => window.clips.length)).toBe(2);
+});
+
 test('all Blender actions decode offline, with stills restored on pause and reduced motion', async ({ browser }) => {
     const context = await browser.newContext({serviceWorkers: 'allow'});
     const page = await context.newPage();

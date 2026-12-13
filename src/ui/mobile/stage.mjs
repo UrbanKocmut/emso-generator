@@ -1,12 +1,12 @@
 import { initFeatureReel } from './reel.mjs';
 import { ROUTE_SEQUENCE } from '../router.mjs';
 
-export function initMobileStage() {
+export function initMobileStage(playSwipe) {
     const compact = matchMedia('(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const reel = document.querySelector('.feature-reel');
     if (!reel) return;
-    initFeatureReel(reel, reduced);
+    initFeatureReel(reel, reduced, playSwipe);
     const switcher = document.getElementById('quick-switch');
     const open = document.querySelector('.open-switch');
     const grip = switcher.querySelector('.switch-grip');

@@ -76,6 +76,66 @@ async function finger(page) {
     };
 }
 
+test('completed swipes play the destination sound, even on first touch and after an interruption', async ({ page }) => {
+    // An empty standalone registry once stopped the entire UI before audio could start.
+    await page.route('**/tool-registry.js', route => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    await page.addInitScript(() => {
+        window.tones = [];
+        const set = AudioParam.prototype.setValueAtTime;
+        AudioParam.prototype.setValueAtTime = function (hz, time) {
+            if (hz > 20) window.tones.push(hz);
+            return set.call(this, hz, time);
+        };
+        // Check the rendered samples too. Scheduling notes alone can pass
+        // while a suspended audio context produces silence.
+        const connect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function (to, ...args) {
+            if (to === this.context.destination && !window.meter) {
+                const meter = window.meter = this.context.createAnalyser();
+                meter.fftSize = 8192;
+                connect.call(this, meter);
+                const samples = new Float32Array(meter.fftSize);
+                function listen() {
+                    if (meter.context.state === 'closed') return;
+                    meter.getFloatTimeDomainData(samples);
+                    if (samples.some(x => Math.abs(x) > .005)) window.audible = true;
+                    else requestAnimationFrame(listen);
+                }
+                listen();
+            }
+            return connect.call(this, to, ...args);
+        };
+    });
+    await page.goto('/emso/');
+    const drag = await finger(page);
+    const swipe = cancel => drag([310, 255, 201, 140, 80], 137, cancel);
+    const tones = () => page.evaluate(() => window.tones.splice(0));
+    const sound = page.locator('.sound-switch');
+    await expect(sound).toBeVisible();
+    expect(await tones()).toEqual([]);
+    await swipe(false);
+    await expect(page).toHaveURL(/\/davcna-stevilka\/$/);
+    await page.waitForFunction(() => window.audible);
+    expect(await tones()).toEqual([880, 1175, 1760]);
+    await swipe(true);
+    expect(await tones()).toEqual([]);
+    await page.evaluate(() => window.meter.context.suspend());
+    await page.locator('.tool-strip [data-route=jwt]').tap();
+    await expect.poll(() => page.evaluate(() => window.meter.context.state)).toBe('running');
+    expect(await tones()).toEqual([430, 210, 860]);
+    await page.evaluate(() => window.meter.context.close());
+    await page.locator('.mobile-home-link').tap();
+    await page.waitForFunction(() => window.tones.length);
+    expect(await tones()).toEqual([659, 988]);
+    await drag([310, 250, 190, 130, 70], 144);
+    expect(await tones()).toEqual([340, 440, 554]);
+    await sound.tap();
+    await page.locator('.tool-card[data-route=emso]').tap();
+    await swipe(false);
+    await expect(page).toHaveURL(/\/davcna-stevilka\/$/);
+    expect(await tones()).toEqual([]);
+});
+
 test('showcase, app library, dock and quick switcher keep their own touch targets', async ({ page }) => {
     await page.goto('/');
     const drag = await finger(page);

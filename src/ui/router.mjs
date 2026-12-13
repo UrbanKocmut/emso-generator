@@ -1,6 +1,7 @@
 import { byId } from './shared.mjs';
 import { structuredData } from '../metadata.mjs';
-const tools = window.ToolboxTools;
+import tools from '../../assets/js/tool-registry.js';
+
 const TOOL_ROUTES = tools.map(function (tool) { return tool.id; });
 export const ROUTE_SEQUENCE = ["overview"].concat(TOOL_ROUTES);
 const ROUTES = new Set(ROUTE_SEQUENCE);

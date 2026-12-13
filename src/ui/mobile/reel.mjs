@@ -1,5 +1,5 @@
 // A short, interruptible snap keeps the next tap available immediately after a flick.
-export function initFeatureReel(reel, reduced) {
+export function initFeatureReel(reel, reduced, playSwipe) {
     const slides = [...reel.children];
     const dots = [...document.querySelectorAll('.feature-dots button')];
     let index = 0;
@@ -64,7 +64,9 @@ export function initFeatureReel(reel, reduced) {
         const dx = start.x - event.clientX;
         const threshold = event.timeStamp - start.time < 230 ? 26 : reel.clientWidth * .19;
         const advance = event.type === 'pointerup' && Math.abs(dx) > threshold;
+        const previous = index;
         select(index + (advance ? Math.sign(dx) : 0));
+        if (previous !== index) playSwipe(event, slides[index].dataset.route);
     }
     reel.addEventListener('pointerup', settle);
     reel.addEventListener('pointercancel', settle);

@@ -99,7 +99,7 @@ function createMemoryCaches(fetchResource, scope) {
     };
 }
 
-async function createWorkerHarness({ failPattern = null } = {}) {
+async function createWorkerHarness({ failPattern = null, emptyPattern = null } = {}) {
     const workerSource = await fs.readFile(path.join(repositoryRoot, "service-worker.js"), "utf8");
     const manifestSource = await fs.readFile(path.join(repositoryRoot, "precache-manifest.js"), "utf8");
     const scope = "https://example.test/delavnica/";
@@ -116,6 +116,7 @@ async function createWorkerHarness({ failPattern = null } = {}) {
         if (offline || (failPattern && url.pathname.includes(failPattern))) {
             throw new TypeError("Network unavailable for " + url.href);
         }
+        if (emptyPattern && url.pathname.includes(emptyPattern)) return new Response("", { status: 200 });
         const relativePath = url.pathname.slice(new URL(scope).pathname.length);
         return new Response("network:" + relativePath, {
             headers: { "Content-Type": "application/octet-stream" },
@@ -344,6 +345,17 @@ test("failed precache removes only the incomplete new cache", async () => {
 
     await assert.rejects(() => harness.dispatchLifecycle("install"), /Network unavailable/);
     assert.deepEqual(await harness.caches.keys(), [oldCacheName]);
+    assert.deepEqual(harness.messages, []);
+});
+
+test("an empty HTTP 200 script never replaces a working offline build", async () => {
+    const harness = await createWorkerHarness({ emptyPattern: "tool-registry.js" });
+    const old = "delavnica-runtime-known-good";
+    const cache = await harness.caches.open(old);
+    await cache.put(harness.scope + "index.html", new Response("known-good"));
+    await assert.rejects(() => harness.dispatchLifecycle("install"), /Empty precache response/);
+    assert.deepEqual(await harness.caches.keys(), [old]);
+    assert.equal(await (await cache.match(harness.scope + "index.html")).text(), "known-good");
     assert.deepEqual(harness.messages, []);
 });
 
