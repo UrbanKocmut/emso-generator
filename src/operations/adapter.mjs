@@ -125,7 +125,7 @@ export function createAdapter({ core, files, artifacts, pdf, navigate = () => {}
         // Deliver presentation feedback independently of the caller's operation promise.
         if (tool && onResult) {
             void promise.then(reply => {
-                if (!job.signal.aborted) onResult(tool, reply.success);
+                if (!job.signal.aborted) onResult(tool, reply.success, source);
             }).catch(() => {});
         }
         if (tool) { tails.set(tool, promise); void promise.finally(() => { if (tails.get(tool) === promise) tails.delete(tool); }); }

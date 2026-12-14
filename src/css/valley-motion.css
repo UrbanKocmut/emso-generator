@@ -1,0 +1,154 @@
+/* Keep the wildlife behind the controls, in the two strips of open sky. */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    html:not([data-motion="paused"]) .sky {
+        /* A brief change of light falls across the valley, behind every label. */
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            background:
+                var(--glint) 1% 14% / 13px no-repeat, var(--glint) 97% 54% / 23px no-repeat,
+                var(--glint) 61% 9% / 16px no-repeat, var(--glint) 37% 56% / 18px no-repeat,
+                linear-gradient(#442591ed, #4854e39e 53%, #58f3ff18 78%, transparent);
+            transition: opacity .94s ease-out;
+        }
+        > span { position: absolute; }
+        .bubble {
+            left: 1.7%;
+            bottom: 13%;
+            width: clamp(24px, 3.2vw, 58px);
+            animation: bubble-rise 12s -5s linear infinite;
+        }
+        .bubble:nth-child(2 of .bubble) {
+            left: 93.8%; width: clamp(18px, 2.4vw, 40px);
+            animation-delay: -2s; animation-duration: 9s;
+        }
+        .bubble:nth-child(3 of .bubble) {
+            left: 4.7%; width: clamp(12px, 1.5vw, 22px);
+            animation-delay: -2.6s; animation-duration: 8s;
+        }
+        .bubble:nth-child(4 of .bubble) {
+            left: 96%; animation-delay: -10s; animation-duration: 14s;
+        }
+        .petal {
+            left: -.5%;
+            top: 4%;
+            width: clamp(9px, 1.2vw, 22px);
+            background: linear-gradient(125deg, #fff5c3, #ff809e 50%, #ee4885);
+            animation: petal-turn 14s -8s linear infinite;
+        }
+        .petal:nth-child(2 of .petal) {
+            left: 92%; background: var(--gold); animation-duration: 10s; animation-delay: -3s;
+        }
+        .petal:nth-child(3 of .petal) {
+            left: 96%; width: 10px; animation-delay: -12s;
+        }
+        .butterfly {
+            --wing: #ff6a92;
+            --rim: #d92479;
+            --spot: #fff06f;
+            left: 3.5%;
+            top: 59%;
+            width: .13em;
+            height: .63em;
+            font-size: clamp(26px, 3.5vw, 68px);
+            border-radius: 65%;
+            background: linear-gradient(90deg, #823254, #ffb936 40%, #9d423c);
+            filter: drop-shadow(0 3px 2px #3b287548);
+            animation: flower-visit 12s -2s ease-in-out infinite;
+        }
+        .butterfly:last-child {
+            --wing: #29dcfc;
+            --rim: #3055ef;
+            --spot: #fffcc8;
+            left: 96%;
+            top: 68%;
+            animation: flower-visit 15s -7s ease-in-out infinite reverse;
+            scale: -.83 .83;
+        }
+        .butterfly::before, .butterfly::after {
+            content: "";
+            position: absolute;
+            bottom: 22%;
+            right: 50%;
+            width: .57em;
+            height: .72em;
+            border-radius: 84% 44% 17% 97% / 61% 100% 12% 90%;
+            background:
+                radial-gradient(ellipse at 30% 23%, #fffd 5%, transparent 16%),
+                radial-gradient(circle at 42% 42%, var(--spot) 14%, transparent 19%),
+                radial-gradient(ellipse at 72% 68%, var(--spot), var(--wing) 48%, var(--rim) 70%, #fffc 75%);
+            box-shadow: -.09em .35em 0 -.125em var(--wing), -.09em .385em .015em -.125em var(--rim);
+            transform-origin: right 76%;
+            animation: flutter 320ms ease-in-out infinite alternate;
+        }
+        .butterfly::after { scale: -1 1; }
+        @media (max-width: 860px) {
+            .butterfly { left: 2%; top: 77%; }
+            .butterfly:last-child { left: 96%; top: 59%; }
+            .bubble:nth-child(3 of .bubble), .petal:nth-child(3 of .petal) { display: none; }
+        }
+    }
+
+    html:not([data-motion="paused"]) body:has(> .flourish .aura) .sky::before {
+        opacity: .84;
+        transition-duration: .36s;
+    }
+    body:has(> .flourish .aura) .sky i {
+        display: block;
+        height: 3px;
+        animation: shoot .79s .08s ease-in backwards;
+    }
+    body:has(> .flourish .aura) .sky i:nth-child(2) { animation-delay: .03s; }
+    body:has(> .flourish .aura) .sky i:nth-child(3) { animation-delay: .18s; }
+
+    .bubble {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background:
+            radial-gradient(ellipse 20% 12% at 33% 14%, white 18%, #fffb 42%, transparent 89%),
+            radial-gradient(ellipse 12% 9% at 76% 76%, #ffffcf, transparent),
+            radial-gradient(circle at 53% 46%, #668bff17 31%, #abedff66 46%, #f6beffba 62%, #fff 71%);
+        box-shadow: inset 1px 2px 2px white, inset -2px -3px 3px #7af3ffbd, 0 3px 6px #3552cf26;
+    }
+    .petal {
+        aspect-ratio: .68;
+        border-radius: 74% 40% 72% 36%;
+        box-shadow: inset 1px 1px 2px #fff9, 0 2px 2px #753e8d29;
+    }
+}
+@keyframes bubble-rise {
+    0% { transform: scale(.2); opacity: 0; }
+    10% { transform: translate(1vw,-8vh) scale(1.05,.95); opacity: 1; }
+    34% { transform: translate(-1.5vw,-27vh) scale(.96,1.04); }
+    56% { transform: translate(1.2vw,-45vh); }
+    78% { transform: translate(-.5vw,-62vh) scale(1.06,.94); opacity: .9; }
+    80% { transform: translate(-.6vw,-64vh) scale(1.42); opacity: 0; }
+    100% { transform: translateY(-76vh); opacity: 0; }
+}
+@keyframes petal-turn {
+    0% { transform: rotate(12deg); opacity: 0; }
+    10% { opacity: 1; }
+    29% { transform: translate(4vw,22vh) rotate(124deg) rotateY(122deg); }
+    53% { transform: translate(1vw,39vh) rotate(288deg) rotateY(191deg); }
+    81% { transform: translate(5vw,62vh) rotate(363deg) rotateY(337deg); opacity: 1; }
+    95%,100% { transform: translate(2vw,73vh) rotate(485deg) rotateY(458deg); opacity: 0; }
+}
+@keyframes flutter {
+    from { transform: perspective(4em) rotateY(8deg) rotate(-17deg); }
+    to { transform: perspective(4em) rotateY(67deg) rotate(-9deg); }
+}
+@keyframes shoot {
+    from { opacity: 0; transform: rotate(-48deg) translateX(40px); }
+    28% { opacity: 1; }
+    to { opacity: 0; transform: rotate(-48deg) translateX(-58vh); }
+}
+@keyframes flower-visit {
+    0%, 100% { transform: rotate(-24deg); }
+    15% { transform: translate(-1.6vw,-8vh) rotate(-8deg); }
+    33% { transform: translate(1.4vw,-17vh) rotate(31deg); }
+    47% { transform: translate(2vw,-10vh) rotate(14deg); }
+    70% { transform: translate(-.7vw,10vh) rotate(-19deg); }
+    80% { transform: translate(.3vw,8vh) rotate(6deg); }
+}

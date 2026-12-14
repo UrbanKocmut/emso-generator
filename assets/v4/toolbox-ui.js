@@ -1487,7 +1487,7 @@
       const promise = (tails.get(tool) || Promise.resolve()).then(run);
       if (tool && onResult) {
         void promise.then((reply) => {
-          if (!job.signal.aborted) onResult(tool, reply.success);
+          if (!job.signal.aborted) onResult(tool, reply.success, source);
         }).catch(() => {
         });
       }
@@ -1740,10 +1740,10 @@
     files,
     artifacts,
     navigate,
-    appVersion: "b2896423ff9c56791783324acfd36584b4b68c39f1f25ab9aa0e78af8230341e",
+    appVersion: "cc7dae12e5b3825716ebf3daf1cd052e817ac4caea3b844ea088a5459aaa920f",
     onInvalidate: (tool) => showArtifact(tool, null),
-    onResult(tool, success) {
-      window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success } }));
+    onResult(tool, success, source) {
+      window.dispatchEvent(new CustomEvent("delavnica:toolresult", { detail: { tool, success, manual: source === "manual" } }));
     },
     pdf: async (args, check) => {
       if (!await window.DelavnicaPdfLoader.load()) throw new Error("PDF engines could not be loaded.");
@@ -1758,7 +1758,7 @@
       status.textContent = localizedError(error);
       status.classList.add("is-error");
     } });
-    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "b2896423ff9c56791783324acfd36584b4b68c39f1f25ab9aa0e78af8230341e", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
+    window.DelavnicaAgent = Object.freeze({ apiVersion: API_VERSION, appVersion: "cc7dae12e5b3825716ebf3daf1cd052e817ac4caea3b844ea088a5459aaa920f", execute: (name, input, { signal } = {}) => api.execute(name, input, { signal }) });
     const lifetime = new AbortController();
     window.addEventListener("pagehide", (event) => {
       if (!event.persisted) {
@@ -2076,15 +2076,15 @@
       const rect = shell.getBoundingClientRect();
       const lane = laneWidth();
       const origin = ROUTE_SEQUENCE.indexOf(currentRoute());
-      const active = panels[origin];
+      const active2 = panels[origin];
       const top = header.getBoundingClientRect().bottom;
       const content = surface.getBoundingClientRect();
-      active.classList.add("is-swipe-active");
-      if (active.dataset.panel === "pdf") active.style.setProperty("--export-y", content.top + "px");
+      active2.classList.add("is-swipe-active");
+      if (active2.dataset.panel === "pdf") active2.style.setProperty("--export-y", content.top + "px");
       return {
         origin,
         goal: origin,
-        visible: /* @__PURE__ */ new Set([active]),
+        visible: /* @__PURE__ */ new Set([active2]),
         x: 0,
         width: rect.width,
         lane,
@@ -2229,10 +2229,10 @@
     const dots = [...document.querySelectorAll(".feature-dots button")];
     let index = 0;
     let pointer;
-    let frame;
+    let frame2;
     let suppress = false;
     function select(next, smooth = true) {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       index = Math.max(0, Math.min(slides.length - 1, next));
       slides.forEach((slide, i2) => {
         slide.classList.toggle("is-lit", i2 === index);
@@ -2248,9 +2248,9 @@
       function step(time) {
         const t = Math.max(0, Math.min(1, (time - start) / 210));
         reel.scrollLeft = to + (from - to) * (1 - t) ** 3;
-        if (t < 1) frame = requestAnimationFrame(step);
+        if (t < 1) frame2 = requestAnimationFrame(step);
       }
-      frame = requestAnimationFrame(step);
+      frame2 = requestAnimationFrame(step);
     }
     reel.classList.add("is-interactive");
     reel.addEventListener("dragstart", (event) => event.preventDefault());
@@ -2271,7 +2271,7 @@
         }
         pointer.moving = true;
         suppress = true;
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame2);
         pointer.left = reel.scrollLeft;
         reel.setPointerCapture(event.pointerId);
       }
@@ -2328,9 +2328,9 @@
     let drag;
     let lastLight;
     const running = /* @__PURE__ */ new Set();
-    function animate(node, frames, duration = 235) {
+    function animate(node, frames2, duration = 235) {
       if (!node?.animate || !compact2.matches || reduced2.matches || document.hidden || document.documentElement.dataset.motion === "paused") return;
-      const motion = node.animate(frames, { id: "mobile-stage", duration, easing: ease });
+      const motion = node.animate(frames2, { id: "mobile-stage", duration, easing: ease });
       running.add(motion);
       motion.onfinish = motion.oncancel = () => running.delete(motion);
     }
@@ -2408,25 +2408,183 @@
         { scale: "1" }
       ], 265);
     });
-    document.querySelector(".filters").addEventListener("click", (event) => {
-      if (!event.target.closest("button")) return;
-      stop();
-      for (const card of document.querySelectorAll(".tool-card:not([hidden])")) {
-        animate(card, [{ translate: "0 7px", scale: ".94" }, { translate: "0 0", scale: "1" }]);
-      }
-    });
-    document.addEventListener("click", (event) => {
-      const refresh = event.target.closest(".promo-next");
-      if (!refresh) return;
-      animate(refresh.querySelector("svg"), [{ rotate: "0deg" }, { rotate: "360deg" }], 450);
-      animate(
-        refresh.previousElementSibling.querySelector(".promo-art"),
-        [{ translate: "10px 0", rotate: "12deg" }, { translate: "0 0", rotate: "0deg" }]
-      );
-    });
     window.addEventListener("delavnica:dragstart", stop);
     window.addEventListener("delavnica:motionchange", stop);
     document.addEventListener("visibilitychange", stop);
+  }
+
+  // src/ui/flourishes.mjs
+  var colors = ["#ffcc2e", "#53eaff", "#ff73b4", "#b69bff", "#88ee72"];
+  var active = /* @__PURE__ */ new Set();
+  var turn = Math.PI * 2;
+  function clearFlourishes() {
+    for (const layer of active) retire(layer);
+  }
+  function retire(layer) {
+    for (const animation of layer.getAnimations({ subtree: true })) animation.cancel();
+    active.delete(layer);
+    layer.remove();
+  }
+  function frame(x2, y, size = 1, angle = 0, flip = 0, opacity = 1) {
+    return { transform: `translate(${x2}px,${y}px) rotate(${angle}deg) rotateY(${flip}deg) scale(${size})`, opacity };
+  }
+  function flourish(origin, effect) {
+    if (!origin?.animate || document.hidden || document.documentElement.dataset.motion === "paused" || matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches) return;
+    const rect = origin.getBoundingClientRect();
+    if (!rect.width || rect.bottom < 0 || rect.top >= innerHeight || rect.right < 0 || rect.left >= innerWidth) return;
+    if (active.size >= 3) retire(active.values().next().value);
+    const layer = document.createElement("span");
+    layer.className = "flourish";
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.setProperty("--x", rect.left + rect.width / 2 + "px");
+    layer.style.setProperty("--y", rect.top + rect.height / 2 + "px");
+    const radius = Math.max(26, Math.min(rect.width, rect.height, 160) * 0.48);
+    const accent = getComputedStyle(origin).getPropertyValue("--accent");
+    (origin.closest("dialog") || document.body).append(layer);
+    active.add(layer);
+    let pending = 0;
+    function emit(shape, frames2, duration, delay = 0, color = accent) {
+      const piece = document.createElement("i");
+      piece.className = shape;
+      piece.style.color = color;
+      layer.append(piece);
+      const motion = piece.animate(frames2, { id: "flourish-" + effect, duration, delay, fill: "both" });
+      pending++;
+      motion.onfinish = motion.oncancel = () => {
+        if (--pending) return;
+        layer.remove();
+        active.delete(layer);
+      };
+    }
+    function toss(shape, x2, height, endY, delay, index) {
+      const frames2 = Array.from({ length: 11 }, (_, i2) => {
+        const t = i2 / 10;
+        const size = Math.min(1, t * 5, (1 - t) * 4);
+        const spin = x2 < 0 ? -1 : 1;
+        return frame(
+          t * x2,
+          endY * t - 4 * height * t * (1 - t),
+          size,
+          spin * t * (shape === "coin" ? 45 : 240),
+          t * (shape === "coin" ? 540 : 250)
+        );
+      });
+      emit(shape, frames2, 730 + index % 4 * 78, delay, colors[index % colors.length]);
+    }
+    function rays(shape, count2, distance, inward = false) {
+      for (let i2 = 0; i2 < count2; i2++) {
+        const a = i2 * turn / count2;
+        const dx = Math.cos(a) * distance, dy = Math.sin(a) * distance;
+        const frames2 = [
+          frame(dx * 0.27, dy * 0.27, 0),
+          frame(dx * 0.78, dy * 0.78, 1, 45),
+          frame(dx, dy, 0.77, 95),
+          frame(dx * 1.1, dy * 1.1, 0, 144)
+        ];
+        emit(shape, inward ? frames2.reverse() : frames2, 525, i2 % 3 * 48, colors[i2 % colors.length]);
+      }
+    }
+    function ripples(shape, color) {
+      for (let i2 = 0; i2 < 2; i2++) emit(shape, [
+        frame(0, 0, 0.35, -14, 0, 0),
+        frame(0, 0, radius / 37, 0),
+        frame(0, 0, radius / 22, 8, 0, 0)
+      ], 565, i2 * 120, i2 ? "#fff" : color);
+    }
+    switch (effect) {
+      case "collect":
+        emit("aura", [
+          frame(0, 0, 1.8, 41, 0, 0),
+          frame(0, 0, 1.25, 16, 0, 0.6),
+          frame(0, 0, 0.96, -8, 0, 0.93),
+          frame(0, 0, 0.1, -28, 0, 0)
+        ], 555);
+        break;
+      case "league":
+      case "vat":
+      case "qif": {
+        const trophy = effect === "league";
+        const count2 = trophy ? 20 : 6;
+        for (let i2 = 0; i2 < count2; i2++) {
+          const side = i2 % 2 ? 1 : -1;
+          const shape = trophy && i2 % 3 ? "ribbon" : "coin";
+          toss(
+            shape,
+            side * (trophy ? 80 + i2 * 43 % 145 : 30 + i2 * 16),
+            trophy ? 74 + i2 % 5 * 7 : radius + 21 + i2 % 3 * 12,
+            trophy ? 210 : 18,
+            i2 * 18,
+            i2
+          );
+        }
+        break;
+      }
+      case "jwt":
+      case "mute":
+        ripples("shockwave", effect === "jwt" ? "#78ffdd" : "#c1eaff");
+        break;
+      case "json":
+      case "clear":
+        rays("cube", 8, radius + 34, true);
+        break;
+      case "pdf":
+      case "copy":
+        for (let i2 = 0; i2 < 5; i2++) toss("sheet", (i2 - 2) * 43, radius + 38 + i2 % 2 * 24, 27, i2 * 54, i2);
+        break;
+      case "xml":
+        for (let i2 = 0; i2 < 8; i2++) {
+          const frames2 = Array.from({ length: 13 }, (_, j) => {
+            const a = i2 * turn / 8 + j * 0.31, r = radius * (0.55 + j / 12);
+            return frame(Math.cos(a) * r, Math.sin(a) * r, Math.sin(j * Math.PI / 12), j * 18);
+          });
+          emit("glitter", frames2, 750);
+        }
+        break;
+      case "image-resizer":
+        ripples("frame", accent);
+        rays("glitter", 4, radius + 20);
+        break;
+      case "sound":
+      case "bubbles":
+        for (let i2 = 0; i2 < 7; i2++) {
+          const x2 = (i2 - 3) * 18;
+          const y = effect === "sound" ? 55 : -85;
+          emit(effect === "sound" ? "note" : "bubble", [
+            frame(0, 0, 0),
+            frame(x2 * 0.75, y * 0.5, 0.82, -24),
+            frame(x2, y * 0.82, 1, 12),
+            frame(x2 * 1.13, y, 1.23, -10, 0, 0)
+          ], 560 + i2 % 3 * 150, i2 * 55, colors[i2 % colors.length]);
+        }
+        break;
+      case "bloom":
+        emit("aura", [
+          frame(0, 0, 0.08, 0, 0, 0),
+          frame(0, 0, 0.72, 15, 0, 0.9),
+          frame(0, 0, 1, 25, 0, 0.84),
+          frame(0, 0, 1.19, 34, 0, 0.65),
+          frame(0, 0, 2.45, 54, 0, 0.32),
+          frame(0, 0, 4.6, 70, 0, 0)
+        ], 820);
+        rays("petal", 10, 74);
+        break;
+      case "jwt-generator":
+        rays("spark", 12, radius + 23);
+        break;
+      case "land":
+        for (let i2 = 0; i2 < 6; i2++) {
+          const dx = (i2 % 2 ? 1 : -1) * (radius * 0.54 + i2 * 5);
+          emit("puff", [
+            frame(dx * 0.6, radius * 0.77, 0),
+            frame(dx, radius * 0.81, 1),
+            frame(dx * 1.41, radius * 0.66, 1.25, 0, 0, 0.66),
+            frame(dx * 1.62, radius * 0.4, 0.64, 0, 0, 0)
+          ], 396 + i2 * 21, i2 * 12);
+        }
+        break;
+      default:
+        rays("glitter", 7, radius + 18);
+    }
   }
 
   // src/ui/tool-flight.mjs
@@ -2437,22 +2595,25 @@
     if (size < 1 || box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return null;
     return { x: box.x + (box.width - size) / 2, y: box.y + (box.height - size) / 2, size };
   }
-  function initToolFlights() {
+  function initToolFlights(playLanding) {
     if (!Element.prototype.animate) return;
     const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
     const compact2 = matchMedia("(max-width: 860px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)");
     let candidate;
-    let frame;
-    let active;
+    let frame2;
+    let active2;
     function enabled() {
       return !compact2.matches && !reduced2.matches && document.documentElement.dataset.motion !== "paused" && !document.hidden;
     }
     function clearFlight() {
-      cancelAnimationFrame(frame);
-      if (!active) return;
-      active.animation.cancel();
-      active.copy.remove();
-      active = null;
+      cancelAnimationFrame(frame2);
+      if (!active2) return;
+      active2.target.classList.remove("in-flight");
+      for (const piece of active2.pieces) {
+        piece.getAnimations().forEach((motion) => motion.cancel());
+        piece.remove();
+      }
+      active2 = null;
     }
     document.addEventListener("click", (event) => {
       candidate = null;
@@ -2466,15 +2627,17 @@
       const source = returning ? panel.querySelector(".tool-art") : link.querySelector(".card-art, .nav-art, .promo-art");
       const from = visibleSquare(source);
       if (!from) return;
-      const captured = { from, src: source.dataset.poster || source.src, destination, previous: panel.dataset.panel };
+      const captured = { from, src: source.dataset.poster || source.src, destination, previous: panel.dataset.panel, trusted: event.isTrusted };
       candidate = captured;
       setTimeout(() => {
         if (candidate === captured) candidate = null;
       }, 0);
     }, true);
-    function fly({ from, src, destination, previous }) {
+    function fly({ from, src, destination, previous, trusted }) {
       if (!enabled()) return;
-      const to = destination === "overview" ? visibleSquare(document.querySelector(`.tool-card[data-route="${previous}"] .card-art`)) : visibleSquare(document.querySelector(`[data-panel="${destination}"] .tool-art`)) || visibleSquare(document.querySelector(`.tool-nav-link[data-route="${destination}"] .nav-art`));
+      let target = destination === "overview" ? document.querySelector(`.tool-card[data-route="${previous}"] .card-art`) : document.querySelector(`[data-panel="${destination}"] .tool-art`);
+      if (!visibleSquare(target)) target = document.querySelector(`.tool-nav-link[data-route="${destination}"] .nav-art`);
+      const to = visibleSquare(target);
       if (!to) return;
       const x2 = to.x - from.x;
       const y = to.y - from.y;
@@ -2489,26 +2652,45 @@
       document.body.append(copy);
       const scale = to.size / from.size;
       const lift = Math.min(90, distance * 0.28);
-      const turn = x2 < 0 ? -19 : 19;
-      const animation = copy.animate([
-        { transform: "translate(0, 0) scale(1)" },
-        { offset: 0.52, transform: `translate(${x2 * 0.55}px, ${y * 0.55 - lift}px) rotate(${turn}deg) scale(${(1 + scale) * 0.58})` },
-        { offset: 0.85, opacity: 1, transform: `translate(${x2}px, ${y - 4}px) rotate(-3deg) scale(${scale * 1.06})` },
-        { opacity: 0, transform: `translate(${x2}px, ${y}px) scale(${scale})` }
-      ], { duration: Math.min(650, 390 + distance / 4), easing: "cubic-bezier(.2,.68,.23,1)", fill: "both" });
-      active = { copy, animation };
+      const turn2 = x2 < 0 ? -19 : 19;
+      const path = Array.from({ length: 17 }, (_, i2) => {
+        const t = i2 / 16;
+        const arc = 4 * t * (1 - t);
+        const zoom = 1 + (scale - 1) * t + 0.13 * arc;
+        return { transform: `translate(${x2 * t}px, ${y * t - lift * arc}px) rotate(${turn2 * arc}deg) scale(${zoom})` };
+      });
+      const timing = { duration: Math.min(590, 330 + distance / 4), easing: "cubic-bezier(.25,.53,.58,1)", fill: "both" };
+      const animation = copy.animate(path, timing);
+      target.classList.add("in-flight");
+      active2 = { target, pieces: [copy] };
+      for (let i2 = 1; i2 <= 4 && distance > 110; i2++) {
+        const star = document.createElement("span");
+        star.className = "motion-flight stardust";
+        star.setAttribute("aria-hidden", "true");
+        star.style.cssText = copy.style.cssText;
+        star.style.setProperty("--diameter", 23 - i2 * 3 + "%");
+        document.body.append(star);
+        active2.pieces.push(star);
+        star.animate(path, { ...timing, delay: i2 * 37, fill: "none" });
+      }
       animation.onfinish = () => {
-        if (active?.copy === copy) clearFlight();
+        if (active2?.pieces[0] !== copy) return;
+        clearFlight();
+        flourish(target, "land");
+        if (trusted) playLanding();
+      };
+      animation.oncancel = () => {
+        if (active2?.pieces[0] === copy) clearFlight();
       };
     }
     window.addEventListener("delavnica:routechange", (event) => {
       clearFlight();
       const captured = candidate;
       candidate = null;
-      if (captured?.destination === event.detail.route) frame = requestAnimationFrame(() => fly(captured));
+      if (captured?.destination === event.detail.route) frame2 = requestAnimationFrame(() => fly(captured));
     });
     document.addEventListener("scroll", () => {
-      if (active) clearFlight();
+      if (active2) clearFlight();
     }, { capture: true, passive: true });
     window.addEventListener("resize", clearFlight);
     window.addEventListener("pagehide", clearFlight);
@@ -2529,6 +2711,7 @@
           option.setAttribute("aria-pressed", String(button === option));
         }
         tray.classList.toggle("is-filtered", group !== "all");
+        tray.dataset.filter = group;
         for (const card of tray.querySelectorAll(".tool-card")) {
           card.hidden = group !== "all" && card.dataset.group !== group;
         }
@@ -2537,7 +2720,7 @@
     const finePointer = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     const variables = ["--toy-tilt-x", "--toy-tilt-y", "--toy-light-x", "--toy-light-y"];
     let tile = null;
-    let frame = 0;
+    let frame2 = 0;
     let x2 = 0;
     let y = 0;
     if ("IntersectionObserver" in window) {
@@ -2549,15 +2732,15 @@
       for (const card of tray.querySelectorAll(".tool-card")) visibility.observe(card);
     }
     function resetTilt() {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      cancelAnimationFrame(frame2);
+      frame2 = 0;
       if (tile) {
         for (const name of variables) tile.style.removeProperty(name);
         tile = null;
       }
     }
     function updateTilt() {
-      frame = 0;
+      frame2 = 0;
       const box = tile.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const across = Math.max(0, Math.min(1, (x2 - box.left) / box.width));
@@ -2577,7 +2760,7 @@
       if (!tile) return;
       x2 = event.clientX;
       y = event.clientY;
-      if (!frame) frame = requestAnimationFrame(updateTilt);
+      if (!frame2) frame2 = requestAnimationFrame(updateTilt);
     }, { passive: true });
     tray.addEventListener("pointerleave", resetTilt);
     tray.addEventListener("pointercancel", resetTilt);
@@ -2638,10 +2821,19 @@
     function result(event) {
       if (!enabled() || event.detail.tool !== panel?.dataset.panel) return;
       const success = event.detail.success;
-      play(panel.querySelector(".tool-art"), success ? "bounce" : "wobble", success ? bounce : shake, 520);
-      if (!success) return;
+      if (!success) {
+        play(panel.querySelector(".tool-art"), "wobble", shake, 380);
+        return;
+      }
       const labels = panel.querySelectorAll(".output-panel:has(.code-output, .code-block) > .panel-label");
-      labels.forEach((label, index) => play(label, "readout", readout, 620, index * 55));
+      labels.forEach((label, index) => {
+        play(label, "readout", readout, 620, index * 55);
+        play(label.querySelector("span:last-child"), "score", [
+          { scale: ".88 1.15" },
+          { scale: "1.14 .93", rotate: "-4deg", offset: 0.36 },
+          { scale: "1", rotate: "0deg" }
+        ], 420, 130);
+      });
       play(panel.querySelector("#image-resizer-downloads .artifact-link"), "download", bounce, 450);
     }
     const statusObserver = new MutationObserver(() => {
@@ -2694,6 +2886,22 @@
     }
     function press(event) {
       if (!enabled() || !panel?.contains(event.target)) return;
+      const next = event.target.closest(".promo-next");
+      if (next) {
+        const promo = next.closest(".promo");
+        play(next.querySelector("svg"), "spin", [{ rotate: "0deg" }, { rotate: "360deg" }], 480);
+        play(promo.querySelector(".promo-art"), "swap", [
+          { translate: "0 -100%", rotate: "-24deg" },
+          { translate: "0 12%", rotate: "9deg", offset: 0.46 },
+          { translate: "0 -4%", rotate: "-3deg", offset: 0.74 },
+          { translate: "0 0", rotate: "0deg" }
+        ], 510);
+        play(promo.querySelector(".promo-copy"), "pitch", [
+          { translate: "18px 0", opacity: 0.46 },
+          { translate: "0 0", opacity: 1 }
+        ], 320);
+        return;
+      }
       const control = event.target.closest(".button, .mini-button, .pdf-page-action, .artifact-link");
       if (!control) return;
       play(control, "press", [
@@ -2712,6 +2920,23 @@
         { scale: ".9 1", opacity: 1, offset: 0.35 },
         { scale: "1.04 1.25", opacity: 0 }
       ], 410);
+    }
+    function change(event) {
+      if (!enabled() || !panel?.contains(event.target)) return;
+      const zone = event.target.closest(".file-drop");
+      if (zone) {
+        const icon = zone.querySelector(".file-drop-icon");
+        play(icon, "catch", bounce, 490);
+        flourish(icon, "land");
+      } else if (event.target.matches("select")) {
+        play(event.target.closest("label")?.querySelector("span"), "select", [
+          { rotate: "-6deg", scale: ".94" },
+          { rotate: "3deg", scale: "1.03" },
+          { rotate: "0deg", scale: "1" }
+        ], 380);
+      } else if (event.target.matches("input[type=checkbox]")) {
+        flourish(event.target, event.target.checked ? "sparkle" : "mute");
+      }
     }
     function movePage(event) {
       if (!enabled() || list?.id !== "pdf-pages" || !list.contains(event.target) || list.classList.contains("is-busy")) return;
@@ -2751,7 +2976,10 @@
     }
     const pages2 = document.getElementById("pdf-pages");
     for (const type of ["click", "keydown", "drop"]) pages2?.addEventListener(type, movePage, true);
-    document.getElementById("main-content")?.addEventListener("click", press, true);
+    const main = document.getElementById("main-content");
+    main.addEventListener("click", press, true);
+    main.addEventListener("change", change, true);
+    main.addEventListener("drop", change, true);
     window.addEventListener("delavnica:toolresult", result);
     window.addEventListener("delavnica:routechange", reconnect);
     window.addEventListener("delavnica:motionchange", reconnect);
@@ -2772,8 +3000,8 @@
   function initLeague() {
     const dialog = document.getElementById("league");
     const save = document.getElementById("league-persist");
-    const note = dialog.querySelector(".league-note");
-    const defaultNote = note.textContent;
+    const note2 = dialog.querySelector(".league-note");
+    const defaultNote = note2.textContent;
     const body = dialog.querySelector("tbody");
     const crowns = [...document.querySelectorAll(".tool-card .crown")];
     let scores = scoresFrom(null);
@@ -2792,12 +3020,12 @@
       save.checked = Boolean(data);
       if (data) scores = scoresFrom(JSON.parse(data));
       award();
-      note.textContent = save.checked ? "Za izbris shranjene lestvice odzna\u010Di to mo\u017Enost." : defaultNote;
+      note2.textContent = save.checked ? "Za izbris shranjene lestvice odzna\u010Di to mo\u017Enost." : defaultNote;
     }
     function unavailable() {
       save.disabled = true;
       save.checked = false;
-      note.textContent = "Shranjevanje ni na voljo. Igra poteka le v tem zavihku.";
+      note2.textContent = "Shranjevanje ni na voljo. Igra poteka le v tem zavihku.";
     }
     try {
       sync(localStorage.getItem(storageKey));
@@ -2835,6 +3063,7 @@
       sorted.forEach(({ id, name, title }, index) => {
         if (index && total(id) < total(sorted[index - 1].id)) rank = index + 1;
         const row = body.insertRow();
+        row.style.setProperty("--place", index);
         if (rank === 1 && total(id)) row.className = "winner";
         const link = document.createElement("a");
         link.dataset.route = id;
@@ -2862,7 +3091,7 @@
     const panels = /* @__PURE__ */ new Map();
     for (const tool of import_tool_registry2.default) {
       let rotate = function() {
-        const candidate = others[turn++ % others.length];
+        const candidate = others[turn2++ % others.length];
         link.href = routeUrl(candidate.id);
         link.dataset.route = candidate.id;
         link.querySelector("img").src = art(candidate.id);
@@ -2873,7 +3102,7 @@
       const link = promotion.querySelector("a");
       const next = promotion.querySelector("button");
       const others = import_tool_registry2.default.filter((candidate) => candidate !== tool);
-      let turn = others.findIndex((other) => other.id === tool.rival);
+      let turn2 = others.findIndex((other) => other.id === tool.rival);
       next.hidden = false;
       next.addEventListener("click", rotate);
       link.addEventListener("click", () => point(link.dataset.route, "clicks"));
@@ -2896,26 +3125,14 @@
   }
 
   // src/ui/showtime.mjs
-  var motifs = {
-    emso: ["\u2713", "1", "3"],
-    vat: ["%", "+", "="],
-    jwt: ["\u2713", "\u25C6", "\u2713"],
-    json: ["{", "}", "\u25C6"],
-    qif: ["\u20AC", "\u25CF", "\u20AC"],
-    pdf: ["\u25B0", "+", "\u25B0"],
-    xml: ["<", "/", ">"],
-    "jwt-generator": ["+", "\u25C6", "+"],
-    "image-resizer": ["\u2197", "\u25A3", "\u2199"]
-  };
   function initShowtime() {
     const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
     const brand = document.querySelector(".brand-mark");
     const cup = document.querySelector(".league-cup");
     const cards = [...document.querySelectorAll(".card-art")];
     const playing = /* @__PURE__ */ new Map();
-    const particles = /* @__PURE__ */ new Set();
     let intro;
-    let turn = 0;
+    let turn2 = 0;
     let timer;
     function enabled() {
       return !document.hidden && !reduced2.matches && document.documentElement.dataset.motion !== "paused";
@@ -2948,46 +3165,16 @@
       image.src = take.src;
       entry.timer = setTimeout(() => stop(image), 1900);
     }
-    function burst(origin, id) {
-      if (!enabled() || !origin?.animate || particles.size >= 24) return;
-      const rect = origin.getBoundingClientRect();
-      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) return;
-      const accent = getComputedStyle(origin).getPropertyValue("--accent");
-      const icons = motifs[id] || ["\u2726", "\u2727", "\u2726"];
-      for (let i2 = 0; i2 < 14; i2++) {
-        const star = document.createElement("span");
-        star.className = "comet";
-        star.setAttribute("aria-hidden", "true");
-        star.textContent = i2 % 2 ? "\u2726" : icons[i2 % 3];
-        star.style.color = [accent, "#ffe282", "#fff"][i2 % 3];
-        star.style.left = rect.left + rect.width / 2 + "px";
-        star.style.top = rect.top + rect.height / 2 + "px";
-        document.body.append(star);
-        particles.add(star);
-        const angle = Math.PI * 2 * i2 / 14;
-        const x2 = Math.cos(angle) * (rect.width * 0.42 + 38 + Math.random() * 45);
-        const y = Math.sin(angle) * (rect.height * 0.45 + 36) - 25;
-        const motion = star.animate([
-          { transform: "translate(-50%, -50%) scale(0)", opacity: 0 },
-          { transform: `translate(${x2 * 0.72}px,${y * 0.9}px) scale(1.09)`, opacity: 1, offset: 0.36 },
-          { transform: `translate(${x2}px,${y + 48}px) rotate(${i2 % 2 ? 110 : -42}deg) scale(.5)`, opacity: 0 }
-        ], { duration: 590 + Math.random() * 350, easing: "cubic-bezier(.15,.55,.42,1)" });
-        motion.onfinish = motion.oncancel = () => {
-          particles.delete(star);
-          star.remove();
-        };
-      }
-    }
     function tick() {
       if (!enabled()) return;
       const onLauncher = currentRoute() === "overview";
-      if (!cup.closest("dialog").open) {
+      if (!document.querySelector("dialog[open], textarea:focus, input:focus, select:focus")) {
         const subjects = onLauncher ? cards.filter((image) => !image.closest("[hidden],.toy-out-of-view")) : [document.querySelector(".tool-panel:not([hidden]) .tool-art")];
         const featured = onLauncher && document.querySelector(".feature.is-lit .feature-art");
-        if (turn % 7 === 3) play(brand);
-        else if (turn % 3 === 0 && featured?.offsetWidth) play(featured);
-        else if (subjects.length) play(subjects[turn % subjects.length]);
-        turn++;
+        if (turn2 % 7 === 3) play(brand);
+        else if (turn2 % 3 === 0 && featured?.offsetWidth) play(featured);
+        else if (subjects.length) play(subjects[turn2 % subjects.length]);
+        turn2++;
       }
       timer = setTimeout(tick, onLauncher ? 1570 : 4900);
     }
@@ -3027,56 +3214,435 @@
       skipIntro();
       clearTimeout(timer);
       playing.forEach((_, image) => stop(image));
-      particles.forEach((star) => {
-        star.getAnimations().forEach((animation) => animation.cancel());
-        star.remove();
-      });
-      particles.clear();
+      clearFlourishes();
       if (!enabled()) return;
       if (currentRoute() !== "overview") play(document.querySelector(".tool-panel:not([hidden]) .tool-art"));
       timer = setTimeout(tick, currentRoute() === "overview" ? 770 : 4350);
     }
     for (const image of [brand, ...cards, ...document.querySelectorAll(".feature-art,.tool-art")]) {
+      let greet = function() {
+        if (!enabled()) return;
+        play(image);
+        if (target.matches(".tool-card")) flourish(image, target.dataset.route);
+      };
       const target = image.closest("a") || image;
       target.addEventListener("pointerenter", (event) => {
-        if (event.pointerType !== "touch") play(image);
+        if (event.pointerType !== "touch") greet();
       });
-      target.addEventListener("focus", () => play(image));
+      target.addEventListener("focus", () => {
+        if (target.matches(":focus-visible")) greet();
+      });
     }
-    document.querySelectorAll(".league-button").forEach((button) => button.addEventListener("click", () => play(cup)));
+    document.querySelectorAll(".league-button").forEach((button) => button.addEventListener("click", () => {
+      play(cup);
+      flourish(cup, "league");
+    }));
+    cup.closest("dialog").addEventListener("close", () => stop(cup));
     document.addEventListener("click", (event) => {
-      const button = event.target.closest(".button.primary, .promo-next, .filters button, .sound-switch, .wordmark");
-      if (button) burst(button, currentRoute());
-    }, true);
-    let lastResult = 0;
+      const button = event.target.closest("button, .artifact-link, .wordmark, summary");
+      if (!button || !enabled()) return;
+      if (button.matches("[data-filter]")) flourish(button, "bloom");
+      else if (button.matches(".sound-switch")) flourish(button, button.getAttribute("aria-pressed") === "true" ? "sound" : "mute");
+      else if (button.matches('[id$="-clear"]')) flourish(button, "clear");
+      else if (button.matches("[data-copy-target], #qif-copy")) flourish(button, "copy");
+      else if (button.matches('.artifact-link, [id$="-download"], [id$="-share"]')) flourish(button, "sparkle");
+      else if (button.matches(".promo-next, .motion-switch, .wordmark, summary, .mobile-info-hint")) flourish(button, "bubbles");
+    });
+    let lastResult = -Infinity;
     window.addEventListener("delavnica:toolresult", (event) => {
       const { success, tool } = event.detail;
       if (!enabled() || tool !== currentRoute() || !success || performance.now() - lastResult < 800) return;
+      const panel = document.querySelector(`[data-panel="${tool}"]`);
+      if (panel.querySelector("textarea:focus")) return;
       lastResult = performance.now();
-      const art = document.querySelector(`[data-panel="${tool}"] .tool-art`);
+      const art = panel.querySelector(".tool-art");
       play(art);
-      burst(art, tool);
+      const box = art.getBoundingClientRect();
+      const focus = box.width && box.bottom > 0 ? art : panel.querySelector(".button.primary");
+      flourish(focus, "collect");
+      flourish(focus, tool);
     });
     document.addEventListener("visibilitychange", reset);
     window.addEventListener("delavnica:routechange", ({ detail }) => {
       reset();
       if (detail.swipe || !matchMedia("(max-width: 860px)").matches) return;
       const art = document.querySelector(".tool-panel:not([hidden]) .tool-art");
-      if (art) burst(art, detail.route);
+      if (art) flourish(art, detail.route);
     });
     window.addEventListener("delavnica:motionchange", reset);
     reset();
     launch();
   }
 
+  // src/ui/music.mjs
+  function initMusic() {
+    const button = document.querySelector(".music-switch");
+    const track = document.getElementById("background-music");
+    if (!button || !track) return;
+    track.src = new URL("assets/audio/valley-breeze.mp3", window.DelavnicaRoot).href;
+    const key = "delavnica.musicOff";
+    const level = 0.65;
+    let enabled = true, muted = false, resume = false, frame2;
+    try {
+      enabled = localStorage.getItem(key) !== "1";
+    } catch {
+    }
+    function sync() {
+      button.hidden = false;
+      button.disabled = muted;
+      button.classList.toggle("is-off", muted || !enabled);
+      button.setAttribute("aria-pressed", String(!track.paused));
+      button.title = muted ? "Zvok je izklopljen" : track.paused ? "Predvajaj glasbo" : "Ustavi glasbo";
+    }
+    function fade(starting) {
+      cancelAnimationFrame(frame2);
+      const from = track.volume;
+      const low = starting ? 0 : Math.min(from, level * 0.66);
+      const start = performance.now();
+      function step(now) {
+        const t = Math.max(0, now - start);
+        const release = Math.min(1, Math.max(0, (t - 180) / (starting ? 950 : 530)));
+        track.volume = t < 63 ? from + (low - from) * t / 63 : low + (level - low) * release * (2 - release);
+        if (release < 1) frame2 = requestAnimationFrame(step);
+      }
+      frame2 = requestAnimationFrame(step);
+    }
+    function play(explicit = false) {
+      if (muted || !enabled || document.hidden) return;
+      if (!track.paused) return fade(false);
+      track.volume = 0;
+      track.play().then(() => {
+        if (!track.paused) fade(true);
+      }).catch((error) => {
+        if (explicit && error.name !== "AbortError") showToast("Brskalnik ne more predvajati glasbe.");
+        sync();
+      });
+      sync();
+    }
+    function pause() {
+      cancelAnimationFrame(frame2);
+      track.pause();
+      sync();
+    }
+    track.addEventListener("pause", () => {
+      cancelAnimationFrame(frame2);
+      sync();
+    });
+    button.addEventListener("click", (event) => {
+      if (!event.isTrusted) return;
+      enabled = track.paused;
+      try {
+        if (enabled) localStorage.removeItem(key);
+        else localStorage.setItem(key, "1");
+      } catch {
+      }
+      if (enabled) play(true);
+      else pause();
+    });
+    function hide() {
+      if (!track.paused) {
+        resume = true;
+        pause();
+      }
+    }
+    function show() {
+      if (resume && !document.hidden) {
+        resume = false;
+        play();
+      }
+    }
+    document.addEventListener("visibilitychange", () => document.hidden ? hide() : show());
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return {
+      button,
+      play,
+      setMuted(value) {
+        muted = value;
+        if (muted) {
+          resume = false;
+          pause();
+        } else sync();
+      }
+    };
+  }
+
+  // src/ui/sound-bank.mjs
+  function voice(kind, attack = 3) {
+    return (at, hz, ms, level, to = hz, rise = attack) => ({ kind, at, hz, ms, level, to, rise });
+  }
+  var note = voice("note", 5);
+  var pluck = voice("pluck", 2);
+  var bell = voice("bell", 2);
+  var wood = voice("wood", 1);
+  var air = voice("air", 7);
+  var spring = voice("spring", 5);
+  var swirl = voice("swirl", 18);
+  function bubble(at, hz, level = 0.15) {
+    return spring(at, hz, 96, level, hz * 2.45, 12);
+  }
+  function foot(at, hz = 175, level = 0.17) {
+    return [wood(at, hz, 108, level, hz * 0.54), air(at, 820, 85, level * 0.78)];
+  }
+  function rustle(at, level = 0.24) {
+    return [air(at, 1760, 144, level, 4400, 44), air(at + 48, 4800, 86, level * 0.56, 1750, 14)];
+  }
+  var bloom = [
+    swirl(20, 310, 552, 0.053, 935, 210),
+    air(115, 620, 560, 0.14, 3460, 310),
+    bell(310, 1319, 350, 0.066),
+    bell(388, 1976, 336, 0.042)
+  ];
+  var collect = [
+    swirl(0, 1304, 355, 0.058, 495, 127),
+    air(17, 2830, 283, 0.12, 470, 115),
+    bell(276, 987.77, 369, 0.12),
+    bell(312, 1480, 328, 0.066)
+  ];
+  var cues = {
+    // Match the corresponding prop keyframes, including the second landing of the pig.
+    emso: [
+      note(0, 270, 162, 0.115, 202),
+      note(132, 640, 275, 0.115, 824),
+      note(277, 960, 270, 0.085),
+      ...foot(16),
+      pluck(118, 327, 315, 0.15, 455),
+      bell(287, 1620, 256, 0.044)
+    ],
+    vat: [
+      note(0, 880, 178, 0.096),
+      note(126, 1175, 192, 0.086),
+      note(261, 1760, 288, 0.078),
+      wood(0, 462, 82, 0.15),
+      wood(115, 580, 89, 0.125),
+      wood(240, 655, 64, 0.117),
+      bell(128, 2349, 168, 0.053),
+      bell(263, 880, 342, 0.075)
+    ],
+    jwt: [
+      note(0, 430, 125, 0.12, 327),
+      note(132, 210, 146, 0.16, 116),
+      note(293, 860, 222, 0.082),
+      air(65, 1560, 185, 0.2, 3200, 94),
+      ...foot(260, 247, 0.18),
+      wood(295, 1480, 42, 0.11),
+      bell(307, 1720, 165, 0.043)
+    ],
+    json: [
+      note(0, 523, 193, 0.1),
+      note(88, 659, 180, 0.105),
+      note(220, 784, 176, 0.094),
+      note(347, 1047, 234, 0.094),
+      wood(5, 262, 132, 0.15),
+      wood(90, 330, 125, 0.14),
+      wood(217, 392, 110, 0.13),
+      wood(344, 524, 129, 0.13),
+      air(145, 2820, 204, 0.124, 535, 117)
+    ],
+    qif: [
+      note(50, 1320, 219, 0.083),
+      note(349, 1760, 305, 0.076),
+      spring(0, 231, 211, 0.17, 510, 36),
+      bell(108, 660, 234, 0.08),
+      ...foot(298, 181, 0.12),
+      spring(342, 299, 203, 0.156, 722, 28),
+      bell(421, 880, 283, 0.091),
+      ...foot(651, 205, 0.135)
+    ],
+    pdf: [
+      note(0, 340, 168, 0.088, 284),
+      note(106, 440, 159, 0.072, 522),
+      note(251, 554, 245, 0.075, 497),
+      ...rustle(0),
+      ...rustle(97, 0.2),
+      ...rustle(237, 0.155),
+      air(303, 1230, 243, 0.17, 560, 78)
+    ],
+    xml: [
+      note(0, 988, 153, 0.093),
+      note(129, 659, 200, 0.088, 545),
+      note(356, 988, 200, 0.093, 1095),
+      swirl(53, 360, 435, 0.11, 1380, 244),
+      air(86, 800, 402, 0.25, 3850, 205),
+      bell(496, 1976, 173, 0.063)
+    ],
+    "jwt-generator": [
+      note(0, 392, 177, 0.1),
+      note(147, 587, 163, 0.09),
+      note(334, 784, 265, 0.112),
+      wood(0, 1080, 46, 0.092),
+      air(57, 2450, 189, 0.142, 510, 65),
+      wood(166, 674, 62, 0.13),
+      wood(204, 916, 58, 0.094),
+      bell(337, 1568, 320, 0.075),
+      bell(399, 2349, 242, 0.032)
+    ],
+    "image-resizer": [
+      note(0, 698, 138, 0.089, 500),
+      note(111, 1046, 173, 0.082, 779),
+      note(345, 1397, 186, 0.07),
+      spring(0, 420, 270, 0.133, 129, 23),
+      air(136, 2660, 221, 0.17, 680, 122),
+      wood(338, 1270, 46, 0.125),
+      air(352, 4110, 58, 0.24),
+      wood(412, 344, 68, 0.125)
+    ],
+    overview: [
+      note(0, 659, 232, 0.102),
+      note(125, 988, 263, 0.086),
+      pluck(0, 330, 355, 0.153),
+      bubble(154, 510, 0.093),
+      bubble(235, 683, 0.065)
+    ],
+    land: [...foot(0, 187, 0.13), air(22, 1260, 124, 0.106, 540, 24), wood(49, 295, 71, 0.06)],
+    "filter-all": [
+      ...bloom,
+      ...[330, 392, 494, 587, 659, 784, 880, 988, 1319].map((hz, i2) => pluck(60 + i2 * 42, hz, 184, 0.115)),
+      bell(465, 1568, 316, 0.063)
+    ],
+    "filter-generate": [
+      ...bloom,
+      ...foot(0),
+      spring(15, 182, 232, 0.157, 615, 45),
+      pluck(122, 440, 248, 0.152),
+      pluck(190, 659, 276, 0.118),
+      pluck(255, 880, 258, 0.087),
+      bubble(435, 577, 0.09)
+    ],
+    "filter-code": [
+      ...bloom,
+      air(0, 3600, 202, 0.32, 500, 48),
+      swirl(0, 1290, 217, 0.111, 278),
+      wood(188, 392, 107, 0.19),
+      wood(253, 587, 95, 0.15),
+      wood(318, 784, 110, 0.13),
+      wood(445, 392, 196, 0.114)
+    ],
+    "filter-files": [
+      ...bloom,
+      ...rustle(0, 0.34),
+      ...rustle(99),
+      ...rustle(184),
+      pluck(23, 784, 224, 0.12),
+      pluck(118, 659, 223, 0.12),
+      pluck(217, 494, 285, 0.129),
+      ...foot(463, 213, 0.125)
+    ],
+    cup: [
+      note(0, 523, 252, 0.105),
+      note(84, 659, 221, 0.094),
+      note(168, 784, 224, 0.1),
+      note(321, 1047, 373, 0.101),
+      note(400, 1319, 382, 0.078),
+      ...[262, 330, 392, 523, 659].map((hz, i2) => pluck([0, 84, 168, 321, 400][i2], hz, 333, 0.12)),
+      ...[1568, 2093, 2637].map((hz, i2) => bell(513 + i2 * 75, hz, 330, 0.057 - i2 * 9e-3))
+    ],
+    sound: [
+      note(0, 494, 162, 0.095),
+      note(112, 740, 180, 0.082),
+      note(331, 988, 257, 0.079),
+      ...[247, 370, 494, 740].map((hz, i2) => pluck(111 * i2, hz, 213, 0.128)),
+      bubble(459, 622, 0.06)
+    ],
+    pause: [wood(0, 526, 93, 0.123), wood(54, 263, 96, 0.14)],
+    resume: [bubble(0, 308), bubble(88, 485, 0.118), bubble(147, 661, 0.08)],
+    reel: [air(0, 472, 284, 0.213, 1345, 110), bubble(0, 227), bubble(99, 380, 0.12), bubble(224, 564, 0.09)],
+    switcher: [spring(0, 194, 238, 0.16, 535, 40), ...[392, 494, 587, 784, 988].map((hz, i2) => wood(65 + i2 * 55, hz, 144, 0.125))],
+    install: [...rustle(0), pluck(0, 880, 195, 0.107), pluck(109, 659, 209, 0.123), pluck(234, 440, 294, 0.134), ...foot(438, 208, 0.084)],
+    open: [bubble(0, 368, 0.14), pluck(68, 784, 200, 0.114)],
+    close: [spring(0, 740, 146, 0.134, 241, 11), wood(95, 231, 96, 0.123)],
+    swap: [wood(0, 515, 57, 0.146), wood(55, 696, 60, 0.12), wood(112, 881, 64, 0.1), bubble(224, 500, 0.117)],
+    press: [wood(0, 315, 92, 0.17, 183), air(0, 2350, 44, 0.126)],
+    "reward-emso": [...collect, pluck(78, 494, 220, 0.115), bell(170, 740, 225, 0.108), bell(398, 1976, 288, 0.045)],
+    "reward-vat": [...collect, ...[740, 988, 1480, 1976].map((hz, i2) => bell(54 + i2 * 57, hz, 207, 0.08))],
+    "reward-jwt": [...collect, wood(65, 940, 55, 0.107), ...foot(105, 232, 0.127), bubble(157, 375, 0.084)],
+    "reward-json": [...collect, ...[1480, 988, 740, 494].map((hz, i2) => wood(50 + i2 * 53, hz, 126, 0.11))],
+    "reward-qif": [...collect, spring(26, 206, 166, 0.11, 460), bell(122, 740, 275, 0.097), bell(206, 1480, 270, 0.067)],
+    "reward-pdf": [...collect, ...rustle(37), ...rustle(102), pluck(183, 494, 224, 0.123)],
+    "reward-xml": [...collect, swirl(21, 278, 262, 0.105, 1480, 107), bell(171, 740, 263, 0.07)],
+    "reward-jwt-generator": [...collect, wood(60, 545, 74, 0.11), pluck(113, 370, 224, 0.123), pluck(151, 494, 255, 0.107)],
+    "reward-image-resizer": [...collect, bubble(83, 494, 0.114), air(172, 3450, 52, 0.23), wood(218, 919, 47, 0.094)],
+    error: [spring(0, 313, 158, 0.119, 207), wood(116, 188, 178, 0.164, 143), pluck(128, 234, 182, 0.086, 204)],
+    copy: [...rustle(0, 0.27), wood(18, 660, 89, 0.149), ...rustle(83, 0.195), wood(114, 987, 164, 0.109)],
+    clear: [swirl(0, 970, 238, 0.095, 182, 33), air(0, 3232, 247, 0.224, 481, 123), wood(191, 188, 103, 0.14)],
+    download: [pluck(0, 988, 163, 0.107), pluck(78, 740, 185, 0.117), bell(171, 494, 286, 0.15), ...foot(175, 164, 0.1)],
+    share: [pluck(0, 494, 168, 0.126), air(10, 620, 208, 0.18, 2360, 76), bell(116, 988, 255, 0.099)],
+    choose: [...rustle(0, 0.23), spring(28, 271, 160, 0.11, 458, 12)],
+    drop: [...rustle(0, 0.19), ...foot(78), bubble(152, 372, 0.104)],
+    check: [wood(0, 481, 68, 0.142), bell(52, 1046, 192, 0.084)],
+    uncheck: [wood(0, 578, 83, 0.115), wood(40, 327, 108, 0.134)],
+    select: [wood(0, 494, 76, 0.105), pluck(36, 740, 130, 0.088)],
+    left: [...rustle(0), spring(25, 620, 142, 0.116, 280)],
+    right: [...rustle(0), spring(25, 284, 142, 0.116, 661)],
+    rotate: [air(0, 720, 229, 0.21, 3360, 80), swirl(0, 250, 214, 0.102, 542, 46), wood(144, 690, 82, 0.13)],
+    remove: [...rustle(0, 0.235), spring(0, 495, 115, 0.127, 163), ...foot(91, 210, 0.106)],
+    shuffle: [wood(0, 421, 79, 0.141), wood(49, 793, 72, 0.12), wood(103, 585, 90, 0.12), bell(151, 1175, 147, 0.075)],
+    hour: [wood(0, 921, 79, 0.13), wood(106, 691, 78, 0.115), bell(231, 1380, 232, 0.076)]
+  };
+
   // src/ui/cue-wav.mjs
-  function cueWav([type, notes, step, length, bend], short) {
-    const rate = 16e3;
-    const duration = short ? 0.075 : length;
-    const count2 = short ? 1 : notes.length;
-    const noteFrames = Math.round(duration * rate);
-    const frames = Math.round(rate * step * (count2 - 1)) + noteFrames;
-    const bytes = new Uint8Array(44 + frames * 2);
+  var sampleRate = 24e3;
+  var tau = 2 * Math.PI;
+  var frames = (ms) => Math.round(ms * sampleRate / 1e3);
+  function mixPart(out, { kind, at, hz, to, level, ms, rise }) {
+    const start = frames(at), size = frames(ms), attack = frames(rise);
+    let pitch = hz, phase = 0, low = 0, band = 0;
+    let seed = 169 + start + Math.round(hz);
+    const step = (to / hz) ** (1 / size);
+    const decay = Math.exp(-5 / (size - attack));
+    let envelope = 1;
+    for (let i2 = 0; i2 < size; i2++) {
+      const t = i2 / sampleRate;
+      let sample;
+      switch (kind) {
+        case "air": {
+          seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+          const f = 2 * Math.sin(Math.PI * pitch / sampleRate);
+          low += f * band;
+          band += f * (seed / 2147483648 - 1 - low - 0.82 * band);
+          sample = 0.37 * band + 0.18 * low;
+          break;
+        }
+        case "wood":
+          sample = Math.sin(phase) + 0.38 * envelope * Math.sin(phase * 2.71);
+          break;
+        case "pluck":
+          sample = Math.sin(phase) + envelope * (0.39 * Math.sin(phase * 2.003) + 0.25 * Math.sin(phase * 3.01) + 0.13 * Math.sin(phase * 4.02));
+          break;
+        case "bell":
+          sample = Math.sin(phase) + 0.33 * Math.sin(phase * 2.009) + 0.21 * envelope * Math.sin(phase * 3.134);
+          break;
+        case "spring":
+          sample = Math.sin(phase + 0.34 * Math.sin(phase * 2)) + 0.14 * Math.sin(2 * phase);
+          break;
+        case "swirl":
+          sample = (0.74 + 0.26 * Math.sin(tau * 19 * t)) * (Math.sin(phase) + 0.4 * Math.sin(phase * 1.503));
+          break;
+        default:
+          sample = Math.sin(phase);
+      }
+      const gain = i2 < attack ? i2 / attack : envelope;
+      out[start + i2] += sample * level * gain * Math.min(1, (size - i2) / 48);
+      if (i2 >= attack) envelope *= decay;
+      const vibrato = kind === "swirl" ? 1 + 0.064 * Math.sin(tau * 13 * t) : 1;
+      phase += tau * pitch * vibrato / sampleRate;
+      pitch *= step;
+    }
+  }
+  function renderCue(parts, includeNotes = true) {
+    const length = Math.max(...parts.map((p) => frames(p.at + p.ms)));
+    const out = new Float32Array(length + frames(58));
+    for (const part of parts) {
+      if (includeNotes || part.kind !== "note") mixPart(out, part);
+    }
+    for (let i2 = length - 1; i2 >= 0; i2--) {
+      out[i2 + frames(31)] += out[i2] * 0.105;
+      out[i2 + frames(58)] += out[i2] * 0.062;
+    }
+    return out;
+  }
+  function cueWav(samples) {
+    const bytes = new Uint8Array(44 + samples.length * 2);
     const view = new DataView(bytes.buffer);
     const label = (at, text) => bytes.set(new TextEncoder().encode(text), at);
     label(0, "RIFF");
@@ -3085,137 +3651,189 @@
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true);
     view.setUint16(22, 1, true);
-    view.setUint32(24, rate, true);
-    view.setUint32(28, rate * 2, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
     view.setUint16(32, 2, true);
     view.setUint16(34, 16, true);
     label(36, "data");
-    view.setUint32(40, frames * 2, true);
-    for (let i2 = 0; i2 < count2; i2++) {
-      const first = Math.round(i2 * step * rate);
-      let phase = 0;
-      for (let j = 0; j < noteFrames; j++) {
-        const t = j / rate;
-        const envelope = Math.min(t / 6e-3, 1) * Math.exp(-6 * t / duration);
-        const sine = Math.sin(phase);
-        const wave = type === "triangle" ? 2 * Math.asin(sine) / Math.PI : sine;
-        const at = 44 + 2 * (first + j);
-        const value = wave * envelope * (short ? 4200 : 6800);
-        view.setInt16(at, view.getInt16(at, true) + value, true);
-        phase += 2 * Math.PI * notes[i2] * bend ** (t / duration) / rate;
-      }
+    view.setUint32(40, samples.length * 2, true);
+    for (let i2 = 0; i2 < samples.length; i2++) {
+      view.setInt16(44 + 2 * i2, Math.round(32767 * Math.max(-1, Math.min(1, samples[i2]))), true);
     }
-    return "data:audio/wav;base64," + btoa(String.fromCharCode(...bytes));
+    let raw = "";
+    for (let i2 = 0; i2 < bytes.length; i2 += 8192) raw += String.fromCharCode(...bytes.subarray(i2, i2 + 8192));
+    return "data:audio/wav;base64," + btoa(raw);
   }
 
-  // src/ui/sound.mjs
-  var voices = {
-    emso: ["triangle", [270, 640, 960], 0.066, 0.13, 0.59],
-    vat: ["sine", [880, 1175, 1760], 0.052, 0.09, 0.99],
-    jwt: ["triangle", [430, 210, 860], 0.086, 0.12, 0.74],
-    json: ["sine", [523, 659, 784, 1047], 0.046, 0.18, 1],
-    qif: ["sine", [1320, 1760], 0.095, 0.33, 0.997],
-    pdf: ["triangle", [340, 440, 554], 0.041, 0.095, 0.67],
-    xml: ["sine", [988, 659, 988], 0.075, 0.16, 1.04],
-    "jwt-generator": ["triangle", [392, 587, 784], 0.074, 0.2, 1.08],
-    "image-resizer": ["sine", [698, 1046, 1397], 0.045, 0.18, 1.24],
-    overview: ["sine", [659, 988], 0.068, 0.18, 1],
-    cup: ["triangle", [523, 659, 784, 1047, 1319], 0.071, 0.26, 1]
-  };
-  var impacts = {
-    emso: [[0.02, 460, 0.075]],
-    vat: [[0, 3200, 0.027], [0.06, 2400, 0.029], [0.12, 3400, 0.03]],
-    jwt: [[0.01, 1600, 0.046], [0.105, 740, 0.05]],
-    qif: [[0.11, 4500, 0.045]],
-    pdf: [[0, 780, 0.14], [0.066, 2100, 0.14]],
-    "jwt-generator": [[0.017, 2900, 0.045], [0.08, 1900, 0.033]],
-    "image-resizer": [[0, 3600, 0.027], [0.084, 1150, 0.06]]
-  };
-  function initSound() {
-    const button = document.querySelector(".sound-switch");
+  // src/ui/sound-player.mjs
+  function createSoundPlayer(onUnavailable) {
     const Context = window.AudioContext || window.webkitAudioContext;
-    let context;
-    let noise;
-    let media;
-    let cue = 0;
-    let muted = false;
-    const key = "delavnica.muted";
-    try {
-      muted = localStorage.getItem(key) === "1";
-    } catch {
+    const buffers = /* @__PURE__ */ new Map();
+    const playing = /* @__PURE__ */ new Set();
+    let context, media, accent;
+    let gesture = 0;
+    function stop() {
+      gesture++;
+      media?.pause();
+      accent?.pause();
+      media = accent = null;
+      if (context && context.state !== "closed") void context.close().catch(() => {
+      });
+      context = null;
+      playing.clear();
+      buffers.clear();
     }
-    function sync() {
-      button.hidden = false;
-      button.setAttribute("aria-pressed", String(!muted));
-      button.title = muted ? "Vklopi zvok" : "Izklopi zvok";
-    }
-    function clickTrack(id, start) {
-      if (!impacts[id]) return;
-      if (!noise) {
-        noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.15), context.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i2 = 0; i2 < samples.length; i2++) samples[i2] = Math.random() * 2 - 1;
+    function instrument(id) {
+      if (!buffers.has(id)) {
+        const samples = renderCue(cues[id], false);
+        const buffer = context.createBuffer(1, samples.length, sampleRate);
+        buffer.getChannelData(0).set(samples);
+        buffers.set(id, buffer);
       }
-      for (const [offset, hz, length] of impacts[id]) {
-        const source = context.createBufferSource();
-        const band = context.createBiquadFilter();
-        const gain = context.createGain();
-        source.buffer = noise;
-        band.type = "bandpass";
-        band.frequency.value = hz;
-        gain.gain.setValueAtTime(0.13, start + offset);
-        gain.gain.exponentialRampToValueAtTime(1e-4, start + offset + length);
-        source.connect(band).connect(gain).connect(context.destination);
-        source.start(start + offset, 0, length);
+      return buffers.get(id);
+    }
+    function schedule(id, { follow, quiet }) {
+      const source = context.createBufferSource();
+      source.buffer = instrument(id);
+      const start = context.currentTime;
+      if (!follow) {
+        for (const old of playing) {
+          old.gain.cancelScheduledValues(start);
+          old.gain.setTargetAtTime(0, start, 6e-3);
+        }
+        playing.clear();
+      }
+      const mix = context.createGain();
+      mix.gain.value = quiet ? 0.32 : 1;
+      mix.connect(context.destination);
+      playing.add(mix);
+      source.onended = () => {
+        playing.delete(mix);
+        mix.disconnect();
+      };
+      source.connect(mix);
+      source.start(start);
+      for (const part of cues[id]) {
+        if (part.kind !== "note") continue;
+        const osc = context.createOscillator();
+        const volume = context.createGain();
+        const at = start + part.at / 1e3;
+        const end = at + part.ms / 1e3;
+        osc.frequency.setValueAtTime(part.hz, at);
+        osc.frequency.exponentialRampToValueAtTime(part.to, end);
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(part.level, at + part.rise / 1e3);
+        volume.gain.exponentialRampToValueAtTime(part.level * Math.exp(-5), end);
+        volume.gain.linearRampToValueAtTime(0, end + 2e-3);
+        osc.connect(volume).connect(mix);
+        osc.start(at);
+        osc.stop(end + 3e-3);
       }
     }
-    async function play(id, short = false, preview = false) {
-      if (muted || document.hidden) return;
-      const voice = voices[id] || voices.overview;
-      const ticket = ++cue;
-      const current = () => cue === ticket && !muted && !document.hidden;
-      const fallback = async () => {
+    async function play(id, options = {}) {
+      if (document.hidden || !Object.hasOwn(cues, id)) return;
+      const { quiet, follow, preview } = options;
+      if (quiet && (Context ? context?.state !== "running" || playing.size : !media?.ended || accent && !accent.paused)) return;
+      const ticket = follow ? gesture : ++gesture;
+      const current = () => gesture === ticket && !document.hidden;
+      async function fallback() {
         if (!current()) return;
         try {
-          media ||= new Audio();
-          media.src = cueWav(voice, short);
-          await media.play();
+          if (!follow) accent?.pause();
+          const channel = follow ? accent ||= new Audio() : media ||= new Audio();
+          channel.volume = quiet ? 0.32 : 1;
+          channel.src = cueWav(renderCue(cues[id]));
+          await channel.play();
         } catch {
-          if (preview && current()) showToast("Brskalnik ne more predvajati zvoka.");
+          if (preview && current()) onUnavailable();
         }
-      };
+      }
       if (!Context) return fallback();
       try {
         if (!context || context.state === "closed") {
-          context = new Context();
-          noise = null;
+          if (follow) return;
+          context = new Context({ latencyHint: "interactive" });
         }
         if (context.state !== "running") {
           await Promise.race([context.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
           if (!current()) return;
           if (context.state !== "running") return fallback();
         }
-        const [type, notes, step, length, bend] = voice;
-        const start = context.currentTime;
-        const duration = short ? 0.075 : length;
-        if (!short) clickTrack(id, start);
-        for (const [i2, hz] of (short ? notes.slice(0, 1) : notes).entries()) {
-          const osc = context.createOscillator();
-          const gain = context.createGain();
-          const time = start + step * i2;
-          osc.type = type;
-          osc.frequency.setValueAtTime(hz, time);
-          osc.frequency.exponentialRampToValueAtTime(hz * bend, time + duration);
-          gain.gain.setValueAtTime(0, time);
-          gain.gain.linearRampToValueAtTime(short ? 0.085 : 0.16, time + 6e-3);
-          gain.gain.exponentialRampToValueAtTime(5e-4, time + duration);
-          osc.connect(gain).connect(context.destination);
-          osc.start(time);
-          osc.stop(time + duration + 5e-3);
+        if (current()) {
+          media?.pause();
+          accent?.pause();
+          schedule(id, options);
         }
       } catch {
-        fallback();
+        return fallback();
       }
+    }
+    return { play, stop };
+  }
+
+  // src/ui/sound.mjs
+  var actions = [
+    [".league-button", "cup"],
+    [".open-switch", "switcher"],
+    [".feature-dots button", "reel"],
+    [".install-help-button, .pwa-action", "install"],
+    [".guide-close, .mobile-info-close, details[open] summary", "close"],
+    [".mobile-info-hint, summary", "open"],
+    [".motion-switch[aria-pressed=true]", "resume"],
+    [".motion-switch", "pause"],
+    [".promo-next", "swap"],
+    ["[data-copy-target], #qif-copy", "copy"],
+    ['[id$="-clear"]', "clear"],
+    ['.artifact-link, [id$="-download"]', "download"],
+    ['[id$="-share"]', "share"],
+    [".file-drop", "choose"],
+    ['[data-action="previous"]', "left"],
+    ['[data-action="next"]', "right"],
+    ['[data-action^="rotate-"]', "rotate"],
+    ['[data-action="delete"], .image-list button', "remove"],
+    ["#jwt-generator-random", "shuffle"],
+    ["#jwt-generator-hour", "hour"]
+  ];
+  function clickCue(target) {
+    if (target.dataset.route) return target.dataset.route;
+    if (target.dataset.filter) return "filter-" + target.dataset.filter;
+    if (target.matches("input[type=checkbox]")) return target.checked ? "check" : "uncheck";
+    return actions.find(([selector]) => target.matches(selector))?.[1] || "press";
+  }
+  function initSound() {
+    const button = document.querySelector(".sound-switch");
+    const player = createSoundPlayer(() => showToast("Brskalnik ne more predvajati zvoka."));
+    const music = initMusic();
+    const key = "delavnica.muted";
+    const reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
+    let muted = false;
+    let pending, hovering, dwell;
+    try {
+      muted = localStorage.getItem(key) === "1";
+    } catch {
+    }
+    function sync() {
+      music?.setMuted(muted);
+      button.hidden = false;
+      button.setAttribute("aria-pressed", String(!muted));
+      button.title = muted ? "Vklopi zvok" : "Izklopi zvok";
+    }
+    function play(id, options) {
+      if (muted) return;
+      void player.play(id, options);
+      if (!options?.quiet && !options?.follow) music?.play();
+    }
+    function leave() {
+      clearTimeout(dwell);
+      hovering = null;
+    }
+    function reset() {
+      pending = null;
+      leave();
+    }
+    function stop() {
+      reset();
+      player.stop();
     }
     sync();
     button.addEventListener("click", (event) => {
@@ -3225,28 +3843,77 @@
         else localStorage.removeItem(key);
       } catch {
       }
-      if (muted) {
-        cue++;
-        media?.pause();
-        if (context && context.state !== "closed") void context.close().catch(() => {
-        });
-        context = null;
-        noise = null;
-      }
+      if (muted) stop();
       sync();
-      if (!muted && event.isTrusted) play("overview", false, true);
+      if (!muted && event.isTrusted) play("sound", { preview: true });
     });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+    });
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("delavnica:willnavigate", reset);
+    window.addEventListener("delavnica:motionchange", leave);
+    const tray = document.querySelector(".overview-grid");
+    tray.addEventListener("pointermove", (event) => {
+      if (!event.isTrusted || event.pointerType !== "mouse" || muted || reduced2.matches || document.documentElement.dataset.motion === "paused") return;
+      const card = event.target.closest(".tool-card");
+      if (hovering === card) return;
+      leave();
+      hovering = card;
+      if (card) dwell = setTimeout(() => {
+        if (!card.hidden && card.matches(":hover")) play(card.dataset.route, { quiet: true });
+      }, 155);
+    }, { passive: true });
+    tray.addEventListener("pointerleave", leave);
     document.addEventListener("click", (event) => {
-      if (!event.isTrusted || event.defaultPrevented || button.contains(event.target) || event.target.matches("input[type=file]")) return;
-      const target = event.target.closest("button, a[data-route], .file-drop");
-      if (!target) return;
-      if (target.dataset.route) play(target.dataset.route);
-      else if (target.matches(".league-button")) play("cup");
-      else if (target.matches(".promo-next")) play(target.previousElementSibling.dataset.route, true);
-      else play(currentRoute(), !target.matches(".primary, .file-drop"));
+      if (!event.isTrusted || event.defaultPrevented || event.target.matches("input[type=file]")) return;
+      reset();
+      const target = event.target.closest("button, a[data-route], .artifact-link, .file-drop, summary, input[type=checkbox]");
+      if (!target || muted || target === button || target === music?.button || target.matches(":disabled")) return;
+      if (target.matches(".primary, #json-minify, #jwt-verify, #pdf-share")) pending = currentRoute();
+      play(clickCue(target));
     }, true);
-    return function playSwipe(event, route) {
-      if (event.isTrusted) play(route);
+    document.addEventListener("keydown", (event) => {
+      if (!event.isTrusted || event.repeat || muted) return;
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && currentRoute() !== "overview") {
+        pending = currentRoute();
+        play("press");
+      } else if (event.key === "Escape" && document.querySelector(":is(dialog[open], :popover-open)")) {
+        play("close");
+      } else if (event.altKey && event.target.closest(".pdf-page-card")) {
+        if (event.key === "ArrowLeft") play("left");
+        if (event.key === "ArrowRight") play("right");
+      }
+    }, true);
+    document.addEventListener("input", () => {
+      pending = null;
+    }, true);
+    function change(event) {
+      if (!event.isTrusted || muted) return;
+      const zone = event.target.closest(".file-drop");
+      if (zone) {
+        pending = zone.id === "qif-drop-zone" ? "qif" : null;
+        play("drop");
+      } else if (event.target.matches("select")) {
+        play("select");
+      } else if (event.target.closest(".pdf-page-card")) {
+        play("swap");
+      }
+    }
+    document.addEventListener("change", change, true);
+    document.addEventListener("drop", change, true);
+    window.addEventListener("delavnica:toolresult", ({ detail: { tool, success, manual } }) => {
+      if (pending !== tool) return;
+      pending = null;
+      if (manual && tool === currentRoute()) play(success ? "reward-" + tool : "error", { follow: true });
+    });
+    return {
+      playSwipe(event, route) {
+        if (event.isTrusted) play(route);
+      },
+      playLanding() {
+        play("land", { follow: true });
+      }
     };
   }
 
@@ -4299,10 +4966,10 @@
     initImageResizer();
     initKeyboardShortcuts();
     initMobileInfoRail();
-    const playSwipe = initSound();
+    const { playSwipe, playLanding } = initSound();
     initSwipeNavigation(playSwipe);
     initMobileStage(playSwipe);
-    initToolFlights();
+    initToolFlights(playLanding);
     initLauncherMotion();
     initWorkspaceMotion();
     initLeague();

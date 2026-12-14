@@ -15,10 +15,22 @@
         }
 
         .tool-panel :is(.button, .mini-button, .pdf-page-action, .artifact-link):active:not(:disabled) {
-            scale: .94 .91;
+            scale: .985;
         }
 
         .tool-panel :where(.button.primary) { position: relative; }
+        .tool-panel .button.primary:is(:hover, :focus-visible):not(:disabled)::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(112deg, transparent 39%, #fff8 46%, transparent 52%, #fffa 54%, transparent 59%) 0 0 / 300% 100%;
+            animation: polish .64s ease-out;
+        }
+        .output-panel:focus-within .panel-label > :first-child { animation: stamp-hop .47s ease-out; }
+        .check-field input:checked::before { animation: tick-on .31s cubic-bezier(.15,.83,.37,1.66); }
+        .structure-part:is(:hover, :focus-within) strong { animation: beat-jump .47s ease-out; }
         .workspace-sparks {
             position: absolute;
             inset: 0;
@@ -37,7 +49,7 @@
             transform-origin: left bottom;
             transition: translate 190ms ease-out, color 170ms;
         }
-        .field:focus-within > :is(span, label) { translate: 0 -2px; color: var(--accent); }
+        .field:focus-within > :is(span, label) { translate: 0 -2px; color: var(--action); }
         .check-field:has(input:checked) > span { animation: workspace-check 350ms ease-out; }
         .validation-strip .state:is(.valid, .invalid) { animation: workspace-stamp 460ms ease-out; }
 
@@ -57,6 +69,8 @@
     }
 }
 @keyframes trace-wire { to { stroke-dashoffset: -100; } }
+@keyframes polish { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes tick-on { from { scale: .2; rotate: -45deg; } to { scale: 1; rotate: 0deg; } }
 @keyframes read-card { from { translate: 0 -29%; } to { translate: 0 29%; } }
 @keyframes bob-signs { from { rotate: -6deg; } to { rotate: 6deg; } }
 @keyframes pulse-shield { 50% { scale: .88; opacity: .46; } }

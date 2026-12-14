@@ -8,6 +8,23 @@ const csv = OPERATIONS.find(op => op.name === 'convert_sparkasse_csv').example.t
 const call = (page, name, args = {}) => page.evaluate(({ name, args }) => window.DelavnicaAgent.execute(name, args), { name, args });
 async function pdfBytes() { const pdf = await PDFDocument.create(); pdf.addPage([200, 300]); pdf.addPage([300, 200]); return Buffer.from(await pdf.save()); }
 
+test('compact PDF status keeps its own surface and the save button clears the dock', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/pdf/');
+    await expect(page.locator('#pdf-file')).toBeEnabled();
+    await page.locator('#pdf-file').setInputFiles({ name: 'sample.pdf', mimeType: 'application/pdf', buffer: await pdfBytes() });
+    await expect(page.locator('.pdf-page-card')).toHaveCount(2);
+
+    // The import panel becomes display:contents, leaving the status on top of the scenery.
+    const status = page.locator('#pdf-status');
+    await expect(status).toBeInViewport();
+    await expect(status).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const dock = await page.locator('.sidebar').boundingBox();
+    const save = page.locator('#pdf-download');
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect((await save.boundingBox()).x).toBeGreaterThanOrEqual(dock.x + dock.width);
+});
+
 test('six operations update the existing controls, return artifacts and retain PDF state', async ({ page }) => {
     const requests = [];
     page.on('request', request => requests.push({ url: request.url(), body: request.postData(), method: request.method() }));

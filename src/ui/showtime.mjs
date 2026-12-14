@@ -1,12 +1,8 @@
 import { currentRoute } from './router.mjs';
+import { clearFlourishes, flourish } from './flourishes.mjs';
 
 // Each Blender action is a finite 42-frame WebP. Keep the high-resolution
 // poster in the DOM between takes and never queue work for a hidden panel.
-const motifs = {
-    emso: ['✓', '1', '3'], vat: ['%', '+', '='], jwt: ['✓', '◆', '✓'],
-    json: ['{', '}', '◆'], qif: ['€', '●', '€'], pdf: ['▰', '+', '▰'],
-    xml: ['<', '/', '>'], 'jwt-generator': ['+', '◆', '+'], 'image-resizer': ['↗', '▣', '↙']
-};
 
 export function initShowtime() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,7 +10,6 @@ export function initShowtime() {
     const cup = document.querySelector('.league-cup');
     const cards = [...document.querySelectorAll('.card-art')];
     const playing = new Map();
-    const particles = new Set();
     let intro;
     let turn = 0;
     let timer;
@@ -51,38 +46,11 @@ export function initShowtime() {
         image.src = take.src;
         entry.timer = setTimeout(() => stop(image), 1900);
     }
-    function burst(origin, id) {
-        if (!enabled() || !origin?.animate || particles.size >= 24) return;
-        const rect = origin.getBoundingClientRect();
-        if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) return;
-        const accent = getComputedStyle(origin).getPropertyValue('--accent');
-        const icons = motifs[id] || ['✦', '✧', '✦'];
-        for (let i = 0; i < 14; i++) {
-            const star = document.createElement('span');
-            star.className = 'comet';
-            star.setAttribute('aria-hidden', 'true');
-            star.textContent = i % 2 ? '✦' : icons[i % 3];
-            star.style.color = [accent, '#ffe282', '#fff'][i % 3];
-            star.style.left = rect.left + rect.width / 2 + 'px';
-            star.style.top = rect.top + rect.height / 2 + 'px';
-            document.body.append(star);
-            particles.add(star);
-            const angle = Math.PI * 2 * i / 14;
-            const x = Math.cos(angle) * (rect.width * .42 + 38 + Math.random() * 45);
-            const y = Math.sin(angle) * (rect.height * .45 + 36) - 25;
-            const motion = star.animate([
-                { transform: 'translate(-50%, -50%) scale(0)', opacity: 0 },
-                { transform: `translate(${x*.72}px,${y*.9}px) scale(1.09)`, opacity: 1, offset: .36 },
-                { transform: `translate(${x}px,${y+48}px) rotate(${i%2 ? 110 : -42}deg) scale(.5)`, opacity: 0 }
-            ], { duration: 590+Math.random()*350, easing: 'cubic-bezier(.15,.55,.42,1)' });
-            motion.onfinish = motion.oncancel = () => { particles.delete(star); star.remove(); };
-        }
-    }
 
     function tick() {
         if (!enabled()) return;
         const onLauncher = currentRoute() === 'overview';
-        if (!cup.closest('dialog').open) {
+        if (!document.querySelector('dialog[open], textarea:focus, input:focus, select:focus')) {
             const subjects = onLauncher
                 ? cards.filter(image => !image.closest('[hidden],.toy-out-of-view'))
                 : [document.querySelector('.tool-panel:not([hidden]) .tool-art')];
@@ -132,37 +100,57 @@ export function initShowtime() {
         skipIntro();
         clearTimeout(timer);
         playing.forEach((_, image) => stop(image));
-        particles.forEach(star => { star.getAnimations().forEach(animation => animation.cancel()); star.remove(); });
-        particles.clear();
+        clearFlourishes();
         if (!enabled()) return;
         if (currentRoute() !== 'overview') play(document.querySelector('.tool-panel:not([hidden]) .tool-art'));
         timer = setTimeout(tick, currentRoute() === 'overview' ? 770 : 4350);
     }
     for (const image of [brand, ...cards, ...document.querySelectorAll('.feature-art,.tool-art')]) {
         const target = image.closest('a') || image;
-        target.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') play(image); });
-        target.addEventListener('focus', () => play(image));
+        function greet() {
+            if (!enabled()) return;
+            play(image);
+            if (target.matches('.tool-card')) flourish(image, target.dataset.route);
+        }
+        target.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') greet(); });
+        target.addEventListener('focus', () => { if (target.matches(':focus-visible')) greet(); });
     }
-    document.querySelectorAll('.league-button').forEach(button => button.addEventListener('click', () => play(cup)));
+    document.querySelectorAll('.league-button').forEach(button => button.addEventListener('click', () => {
+        play(cup);
+        flourish(cup, 'league');
+    }));
+    cup.closest('dialog').addEventListener('close', () => stop(cup));
     document.addEventListener('click', event => {
-        const button = event.target.closest('.button.primary, .promo-next, .filters button, .sound-switch, .wordmark');
-        if (button) burst(button, currentRoute());
-    }, true);
-    let lastResult = 0;
+        const button = event.target.closest('button, .artifact-link, .wordmark, summary');
+        if (!button || !enabled()) return;
+        if (button.matches('[data-filter]')) flourish(button, 'bloom');
+        else if (button.matches('.sound-switch')) flourish(button, button.getAttribute('aria-pressed') === 'true' ? 'sound' : 'mute');
+        else if (button.matches('[id$="-clear"]')) flourish(button, 'clear');
+        else if (button.matches('[data-copy-target], #qif-copy')) flourish(button, 'copy');
+        else if (button.matches('.artifact-link, [id$="-download"], [id$="-share"]')) flourish(button, 'sparkle');
+        else if (button.matches('.promo-next, .motion-switch, .wordmark, summary, .mobile-info-hint')) flourish(button, 'bubbles');
+    });
+    let lastResult = -Infinity;
     window.addEventListener('delavnica:toolresult', event => {
         const { success, tool } = event.detail;
         if (!enabled() || tool !== currentRoute() || !success || performance.now() - lastResult < 800) return;
+        const panel = document.querySelector(`[data-panel="${tool}"]`);
+        // Live parsing already updates a readout. Reserve the full reward for deliberate actions.
+        if (panel.querySelector('textarea:focus')) return;
         lastResult = performance.now();
-        const art = document.querySelector(`[data-panel="${tool}"] .tool-art`);
+        const art = panel.querySelector('.tool-art');
         play(art);
-        burst(art, tool);
+        const box = art.getBoundingClientRect();
+        const focus = box.width && box.bottom > 0 ? art : panel.querySelector('.button.primary');
+        flourish(focus, 'collect');
+        flourish(focus, tool);
     });
     document.addEventListener('visibilitychange', reset);
     window.addEventListener('delavnica:routechange', ({ detail }) => {
         reset();
         if (detail.swipe || !matchMedia('(max-width: 860px)').matches) return;
         const art = document.querySelector('.tool-panel:not([hidden]) .tool-art');
-        if (art) burst(art, detail.route);
+        if (art) flourish(art, detail.route);
     });
     window.addEventListener('delavnica:motionchange', reset);
     reset();

@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#100e26">
-    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0878ef">
+    <meta name="color-scheme" content="light">
     <meta name="application-name" content="Delavnica">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,12 @@
 </head>
 <body>
 <a class="skip-link" href="#main-content">Preskoči na orodja</a>
-<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="sky" aria-hidden="true">
+    <i></i><i></i><i></i>
+    <span class="bubble"></span><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span>
+    <span class="petal"></span><span class="petal"></span><span class="petal"></span>
+    <span class="butterfly"></span><span class="butterfly"></span>
+</div>
 
 <header class="masthead">
     <a class="wordmark" href="#overview" aria-label="Domov — Delavnica">
@@ -44,7 +49,16 @@
     <button class="league-button" type="button" aria-label="Lestvica orodij" aria-haspopup="dialog" hidden>
         <img src="assets/igralnica/cup.webp" width="28" height="28" alt=""><span>Lestvica</span>
     </button>
-    <button class="sound-switch" type="button" aria-pressed="true" aria-label="Zvočni učinki" hidden>
+    <button class="music-switch" type="button" aria-pressed="false" aria-label="Glasba v ozadju" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M8.5 17.5V6L21 3v12M8.5 10 21 7"/>
+            <g fill="currentColor">
+                <ellipse cx="5.6" cy="18.2" rx="3" ry="2.4" transform="rotate(-20 5.6 18.2)"/>
+                <ellipse cx="18.1" cy="15.4" rx="3" ry="2.4" transform="rotate(-20 18.1 15.4)"/>
+            </g>
+        </svg>
+    </button>
+    <button class="sound-switch" type="button" aria-pressed="true" aria-label="Zvok" hidden>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M11 4 5.8 9H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.8L11 20Z"/>
             <path class="waves" d="M15 8.5a5 5 0 0 1 0 7M18.5 5a10 10 0 0 1 0 14"/>
@@ -56,6 +70,7 @@
         <button id="install-help-button" class="install-help-button" type="button" popovertarget="install-guide">Namesti</button>
     </div>
 </header>
+<audio id="background-music" preload="none" loop></audio>
 <div id="install-guide" class="install-guide" popover>
     <button class="guide-close" type="button" popovertarget="install-guide" popovertargetaction="hide" aria-label="Zapri">×</button>
     <img src="assets/igralnica/mark.png" width="64" height="64" alt="">

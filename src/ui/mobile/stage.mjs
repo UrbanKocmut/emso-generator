@@ -100,20 +100,6 @@ export function initMobileStage(playSwipe) {
             { scale: '.9' }, { scale: '1.14', offset: .48 }, { scale: '1' }
         ], 265);
     });
-    document.querySelector('.filters').addEventListener('click', event => {
-        if (!event.target.closest('button')) return;
-        stop();
-        for (const card of document.querySelectorAll('.tool-card:not([hidden])')) {
-            animate(card, [{ translate: '0 7px', scale: '.94' }, { translate: '0 0', scale: '1' }]);
-        }
-    });
-    document.addEventListener('click', event => {
-        const refresh = event.target.closest('.promo-next');
-        if (!refresh) return;
-        animate(refresh.querySelector('svg'), [{ rotate: '0deg' }, { rotate: '360deg' }], 450);
-        animate(refresh.previousElementSibling.querySelector('.promo-art'),
-            [{ translate: '10px 0', rotate: '12deg' }, { translate: '0 0', rotate: '0deg' }]);
-    });
     window.addEventListener('delavnica:dragstart', stop);
     window.addEventListener('delavnica:motionchange', stop);
     document.addEventListener('visibilitychange', stop);

@@ -72,6 +72,7 @@ export function initLeague() {
         sorted.forEach(({ id, name, title }, index) => {
             if (index && total(id) < total(sorted[index - 1].id)) rank = index + 1;
             const row = body.insertRow();
+            row.style.setProperty('--place', index);
             if (rank === 1 && total(id)) row.className = 'winner';
             const link = document.createElement('a');
             link.dataset.route = id;

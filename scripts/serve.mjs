@@ -22,6 +22,7 @@ const contentTypes = new Map([
     [".js", "text/javascript; charset=utf-8"],
     [".json", "application/json; charset=utf-8"],
     [".mjs", "text/javascript; charset=utf-8"],
+    [".mp3", "audio/mpeg"],
     [".pdf", "application/pdf"],
     [".pfb", "application/octet-stream"],
     [".png", "image/png"],

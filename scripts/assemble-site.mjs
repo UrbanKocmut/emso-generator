@@ -9,7 +9,8 @@ import { OPERATIONS, API_VERSION, LIMITS, ERROR_CODES } from '../src/operations/
 export const cssSources = [
     'shared', 'desktop-tablet', 'mobile-landscape', 'standalone', 'mobile-standalone',
     'help', 'new-tools', 'igralnica', 'launcher', 'igralnica-tools', 'league', 'igralnica-motion',
-    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'phone-launcher', 'phone-tools', 'phone-dock', 'accessibility-print'
+    'igralnica-launcher-motion', 'igralnica-workspace-motion', 'phone-launcher', 'phone-tools', 'phone-dock',
+    'valley-motion', 'prop-motion', 'accessibility-print'
 ];
 const read = async path => (await readFile(new URL('../' + path, import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

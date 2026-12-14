@@ -27,6 +27,18 @@
     }
 }
 
+@media (forced-colors: active) {
+    .wordmark > span, .launcher-head h1, .feature-copy strong,
+    .overview-panel .card-title, .app-shell .pdf-tool-panel:has(.pdf-page-card) .tool-header h1 {
+        -webkit-text-stroke: 0;
+    }
+
+    .filters button[aria-pressed=true], .tool-nav-link[aria-current], .switch-grid [aria-current] {
+        outline: 2px solid Highlight;
+        outline-offset: -3px;
+    }
+}
+
 @media print {
     .masthead,
     .sidebar,

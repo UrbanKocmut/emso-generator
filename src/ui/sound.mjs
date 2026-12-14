@@ -1,117 +1,70 @@
 import { currentRoute } from './router.mjs';
-import { cueWav } from './cue-wav.mjs';
+import { initMusic } from './music.mjs';
+import { createSoundPlayer } from './sound-player.mjs';
 import { showToast } from './shared.mjs';
 
-// Frequencies, note spacing and envelopes match the motion of the props.
-// Short sweeps give the seal, calculator and latch a percussive attack.
-const voices = {
-    emso: ['triangle', [270, 640, 960], .066, .13, .59],
-    vat: ['sine', [880, 1175, 1760], .052, .09, .99],
-    jwt: ['triangle', [430, 210, 860], .086, .12, .74],
-    json: ['sine', [523, 659, 784, 1047], .046, .18, 1],
-    qif: ['sine', [1320, 1760], .095, .33, .997],
-    pdf: ['triangle', [340, 440, 554], .041, .095, .67],
-    xml: ['sine', [988, 659, 988], .075, .16, 1.04],
-    'jwt-generator': ['triangle', [392, 587, 784], .074, .2, 1.08],
-    'image-resizer': ['sine', [698, 1046, 1397], .045, .18, 1.24],
-    overview: ['sine', [659, 988], .068, .18, 1],
-    cup: ['triangle', [523, 659, 784, 1047, 1319], .071, .26, 1]
-};
+const actions = [
+    ['.league-button', 'cup'],
+    ['.open-switch', 'switcher'],
+    ['.feature-dots button', 'reel'],
+    ['.install-help-button, .pwa-action', 'install'],
+    ['.guide-close, .mobile-info-close, details[open] summary', 'close'],
+    ['.mobile-info-hint, summary', 'open'],
+    ['.motion-switch[aria-pressed=true]', 'resume'],
+    ['.motion-switch', 'pause'],
+    ['.promo-next', 'swap'],
+    ['[data-copy-target], #qif-copy', 'copy'],
+    ['[id$="-clear"]', 'clear'],
+    ['.artifact-link, [id$="-download"]', 'download'],
+    ['[id$="-share"]', 'share'],
+    ['.file-drop', 'choose'],
+    ['[data-action="previous"]', 'left'],
+    ['[data-action="next"]', 'right'],
+    ['[data-action^="rotate-"]', 'rotate'],
+    ['[data-action="delete"], .image-list button', 'remove'],
+    ['#jwt-generator-random', 'shuffle'],
+    ['#jwt-generator-hour', 'hour']
+];
 
-// Sculpt a short noise burst for the moving mechanical parts. Time, pitch
-// and duration differ for the portrait seal, keys, latch, coin and paper.
-const impacts = {
-    emso: [[.02, 460, .075]],
-    vat: [[0, 3200, .027], [.06, 2400, .029], [.12, 3400, .03]],
-    jwt: [[.01, 1600, .046], [.105, 740, .05]],
-    qif: [[.11, 4500, .045]],
-    pdf: [[0, 780, .14], [.066, 2100, .14]],
-    'jwt-generator': [[.017, 2900, .045], [.08, 1900, .033]],
-    'image-resizer': [[0, 3600, .027], [.084, 1150, .06]]
-};
+function clickCue(target) {
+    if (target.dataset.route) return target.dataset.route;
+    if (target.dataset.filter) return 'filter-' + target.dataset.filter;
+    if (target.matches('input[type=checkbox]')) return target.checked ? 'check' : 'uncheck';
+    return actions.find(([selector]) => target.matches(selector))?.[1] || 'press';
+}
 
 export function initSound() {
     const button = document.querySelector('.sound-switch');
-    const Context = window.AudioContext || window.webkitAudioContext;
-    let context;
-    let noise;
-    let media;
-    let cue = 0;
-    let muted = false;
+    const player = createSoundPlayer(() => showToast('Brskalnik ne more predvajati zvoka.'));
+    const music = initMusic();
     const key = 'delavnica.muted';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let muted = false;
+    let pending, hovering, dwell;
     try { muted = localStorage.getItem(key) === '1'; } catch { /* Optional preference */ }
+
     function sync() {
+        music?.setMuted(muted);
         button.hidden = false;
         button.setAttribute('aria-pressed', String(!muted));
         button.title = muted ? 'Vklopi zvok' : 'Izklopi zvok';
     }
-    function clickTrack(id, start) {
-        if (!impacts[id]) return;
-        if (!noise) {
-            noise = context.createBuffer(1, Math.ceil(context.sampleRate * .15), context.sampleRate);
-            const samples = noise.getChannelData(0);
-            for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-        }
-        for (const [offset, hz, length] of impacts[id]) {
-            const source = context.createBufferSource();
-            const band = context.createBiquadFilter();
-            const gain = context.createGain();
-            source.buffer = noise;
-            band.type = 'bandpass';
-            band.frequency.value = hz;
-            gain.gain.setValueAtTime(.13, start + offset);
-            gain.gain.exponentialRampToValueAtTime(.0001, start + offset + length);
-            source.connect(band).connect(gain).connect(context.destination);
-            source.start(start + offset, 0, length);
-        }
+    function play(id, options) {
+        if (muted) return;
+        void player.play(id, options);
+        if (!options?.quiet && !options?.follow) music?.play();
     }
-    async function play(id, short = false, preview = false) {
-        if (muted || document.hidden) return;
-        const voice = voices[id] || voices.overview;
-        const ticket = ++cue;
-        const current = () => cue === ticket && !muted && !document.hidden;
-        const fallback = async () => {
-            if (!current()) return;
-            try {
-                media ||= new Audio();
-                media.src = cueWav(voice, short);
-                await media.play();
-            } catch {
-                if (preview && current()) showToast('Brskalnik ne more predvajati zvoka.');
-            }
-        };
-        if (!Context) return fallback();
-        try {
-            if (!context || context.state === 'closed') {
-                context = new Context();
-                noise = null;
-            }
-            if (context.state !== 'running') {
-                // Mobile browsers can interrupt audio on backgrounding. Resume
-                // in the gesture, and never replay stale cues after a late wake.
-                await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, 300))]);
-                if (!current()) return;
-                if (context.state !== 'running') return fallback();
-            }
-            const [type, notes, step, length, bend] = voice;
-            const start = context.currentTime;
-            const duration = short ? .075 : length;
-            if (!short) clickTrack(id, start);
-            for (const [i, hz] of (short ? notes.slice(0,1) : notes).entries()) {
-                const osc = context.createOscillator();
-                const gain = context.createGain();
-                const time = start + step * i;
-                osc.type = type;
-                osc.frequency.setValueAtTime(hz, time);
-                osc.frequency.exponentialRampToValueAtTime(hz * bend, time + duration);
-                gain.gain.setValueAtTime(0, time);
-                gain.gain.linearRampToValueAtTime(short ? .085 : .16, time + .006);
-                gain.gain.exponentialRampToValueAtTime(.0005, time + duration);
-                osc.connect(gain).connect(context.destination);
-                osc.start(time);
-                osc.stop(time + duration + .005);
-            }
-        } catch { fallback(); }
+    function leave() {
+        clearTimeout(dwell);
+        hovering = null;
+    }
+    function reset() {
+        pending = null;
+        leave();
+    }
+    function stop() {
+        reset();
+        player.stop();
     }
     sync();
     button.addEventListener('click', event => {
@@ -120,29 +73,80 @@ export function initSound() {
             if (muted) localStorage.setItem(key, '1');
             else localStorage.removeItem(key);
         } catch { /* Keep it in memory when storage is disabled. */ }
-        if (muted) {
-            cue++;
-            media?.pause();
-            if (context && context.state !== 'closed') void context.close().catch(() => {});
-            context = null;
-            noise = null;
-        }
+        if (muted) stop();
         sync();
-        if (!muted && event.isTrusted) play('overview', false, true);
+        if (!muted && event.isTrusted) play('sound', { preview: true });
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('delavnica:willnavigate', reset);
+    window.addEventListener('delavnica:motionchange', leave);
+
+    // Dwell avoids a scale of sounds when the pointer merely crosses the tray.
+    // These quieter takes never wake a suspended audio context or interrupt a cue.
+    const tray = document.querySelector('.overview-grid');
+    tray.addEventListener('pointermove', event => {
+        if (!event.isTrusted || event.pointerType !== 'mouse' || muted || reduced.matches ||
+            document.documentElement.dataset.motion === 'paused') return;
+        const card = event.target.closest('.tool-card');
+        if (hovering === card) return;
+        leave();
+        hovering = card;
+        if (card) dwell = setTimeout(() => {
+            if (!card.hidden && card.matches(':hover')) play(card.dataset.route, { quiet: true });
+        }, 155);
+    }, { passive: true });
+    tray.addEventListener('pointerleave', leave);
+
+    // Keep an explicit gesture paired with its result. Typing, background
+    // parsing and agent calls can also produce results and must stay quiet.
+    document.addEventListener('click', event => {
+        if (!event.isTrusted || event.defaultPrevented || event.target.matches('input[type=file]')) return;
+        reset();
+        const target = event.target.closest('button, a[data-route], .artifact-link, .file-drop, summary, input[type=checkbox]');
+        if (!target || muted || target === button || target === music?.button || target.matches(':disabled')) return;
+        if (target.matches('.primary, #json-minify, #jwt-verify, #pdf-share')) pending = currentRoute();
+        play(clickCue(target));
+    }, true);
+
+    document.addEventListener('keydown', event => {
+        if (!event.isTrusted || event.repeat || muted) return;
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && currentRoute() !== 'overview') {
+            pending = currentRoute();
+            play('press');
+        } else if (event.key === 'Escape' && document.querySelector(':is(dialog[open], :popover-open)')) {
+            play('close');
+        } else if (event.altKey && event.target.closest('.pdf-page-card')) {
+            if (event.key === 'ArrowLeft') play('left');
+            if (event.key === 'ArrowRight') play('right');
+        }
+    }, true);
+
+    document.addEventListener('input', () => { pending = null; }, true);
+    function change(event) {
+        if (!event.isTrusted || muted) return;
+        const zone = event.target.closest('.file-drop');
+        if (zone) {
+            pending = zone.id === 'qif-drop-zone' ? 'qif' : null;
+            play('drop');
+        } else if (event.target.matches('select')) {
+            play('select');
+        } else if (event.target.closest('.pdf-page-card')) {
+            play('swap');
+        }
+    }
+    document.addEventListener('change', change, true);
+    document.addEventListener('drop', change, true);
+    window.addEventListener('delavnica:toolresult', ({ detail: { tool, success, manual } }) => {
+        if (pending !== tool) return;
+        pending = null;
+        if (manual && tool === currentRoute()) play(success ? 'reward-' + tool : 'error', { follow: true });
     });
 
-    // Only deliberate interactions unlock audio. Auto-formatting and agent
-    // calls may run repeatedly without user input and stay silent.
-    document.addEventListener('click', event => {
-        if (!event.isTrusted || event.defaultPrevented || button.contains(event.target) || event.target.matches('input[type=file]')) return;
-        const target = event.target.closest('button, a[data-route], .file-drop');
-        if (!target) return;
-        if (target.dataset.route) play(target.dataset.route);
-        else if (target.matches('.league-button')) play('cup');
-        else if (target.matches('.promo-next')) play(target.previousElementSibling.dataset.route, true);
-        else play(currentRoute(), !target.matches('.primary, .file-drop'));
-    }, true);
-    return function playSwipe(event, route) {
-        if (event.isTrusted) play(route);
+    return {
+        playSwipe(event, route) {
+            if (event.isTrusted) play(route);
+        },
+        playLanding() { play('land', { follow: true }); }
     };
 }

@@ -34,10 +34,10 @@ function init() {
     initImageResizer();
     initKeyboardShortcuts();
     initMobileInfoRail();
-    const playSwipe = initSound();
+    const { playSwipe, playLanding } = initSound();
     initSwipeNavigation(playSwipe);
     initMobileStage(playSwipe);
-    initToolFlights();
+    initToolFlights(playLanding);
     initLauncherMotion();
     initWorkspaceMotion();
     initLeague();

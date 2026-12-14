@@ -1,3 +1,5 @@
+import { flourish } from './flourishes.mjs';
+
 const bounce = [
     { scale: '.92 1.08', translate: '0 0', rotate: '-2deg' },
     { scale: '1.07 .9', translate: '0 5px', rotate: '3deg', offset: .22 },
@@ -45,11 +47,19 @@ export function initWorkspaceMotion() {
     function result(event) {
         if (!enabled() || event.detail.tool !== panel?.dataset.panel) return;
         const success = event.detail.success;
-        play(panel.querySelector('.tool-art'), success ? 'bounce' : 'wobble', success ? bounce : shake, 520);
-        if (!success) return;
+        if (!success) {
+            play(panel.querySelector('.tool-art'), 'wobble', shake, 380);
+            return;
+        }
         // Only animate the small bezels. An editor can contain megabytes of local text.
         const labels = panel.querySelectorAll('.output-panel:has(.code-output, .code-block) > .panel-label');
-        labels.forEach((label, index) => play(label, 'readout', readout, 620, index * 55));
+        labels.forEach((label, index) => {
+            play(label, 'readout', readout, 620, index * 55);
+            play(label.querySelector('span:last-child'), 'score', [
+                { scale: '.88 1.15' }, { scale: '1.14 .93', rotate: '-4deg', offset: .36 },
+                { scale: '1', rotate: '0deg' }
+            ], 420, 130);
+        });
         play(panel.querySelector('#image-resizer-downloads .artifact-link'), 'download', bounce, 450);
     }
 
@@ -106,6 +116,21 @@ export function initWorkspaceMotion() {
 
     function press(event) {
         if (!enabled() || !panel?.contains(event.target)) return;
+        const next = event.target.closest('.promo-next');
+        if (next) {
+            const promo = next.closest('.promo');
+            play(next.querySelector('svg'), 'spin', [{ rotate: '0deg' }, { rotate: '360deg' }], 480);
+            play(promo.querySelector('.promo-art'), 'swap', [
+                { translate: '0 -100%', rotate: '-24deg' },
+                { translate: '0 12%', rotate: '9deg', offset: .46 },
+                { translate: '0 -4%', rotate: '-3deg', offset: .74 },
+                { translate: '0 0', rotate: '0deg' }
+            ], 510);
+            play(promo.querySelector('.promo-copy'), 'pitch', [
+                { translate: '18px 0', opacity: .46 }, { translate: '0 0', opacity: 1 }
+            ], 320);
+            return;
+        }
         const control = event.target.closest('.button, .mini-button, .pdf-page-action, .artifact-link');
         if (!control) return;
         play(control, 'press', [
@@ -121,6 +146,23 @@ export function initWorkspaceMotion() {
             { scale: '.35 .15', opacity: .7 }, { scale: '.9 1', opacity: 1, offset: .35 },
             { scale: '1.04 1.25', opacity: 0 }
         ], 410);
+    }
+
+    function change(event) {
+        if (!enabled() || !panel?.contains(event.target)) return;
+        const zone = event.target.closest('.file-drop');
+        if (zone) {
+            const icon = zone.querySelector('.file-drop-icon');
+            play(icon, 'catch', bounce, 490);
+            flourish(icon, 'land');
+        } else if (event.target.matches('select')) {
+            play(event.target.closest('label')?.querySelector('span'), 'select', [
+                { rotate: '-6deg', scale: '.94' }, { rotate: '3deg', scale: '1.03' },
+                { rotate: '0deg', scale: '1' }
+            ], 380);
+        } else if (event.target.matches('input[type=checkbox]')) {
+            flourish(event.target, event.target.checked ? 'sparkle' : 'mute');
+        }
     }
 
     // Capture only the interacting cards before the existing controller updates their positions.
@@ -163,7 +205,10 @@ export function initWorkspaceMotion() {
 
     const pages = document.getElementById('pdf-pages');
     for (const type of ['click', 'keydown', 'drop']) pages?.addEventListener(type, movePage, true);
-    document.getElementById('main-content')?.addEventListener('click', press, true);
+    const main = document.getElementById('main-content');
+    main.addEventListener('click', press, true);
+    main.addEventListener('change', change, true);
+    main.addEventListener('drop', change, true);
     window.addEventListener('delavnica:toolresult', result);
     window.addEventListener('delavnica:routechange', reconnect);
     window.addEventListener('delavnica:motionchange', reconnect);

@@ -10,6 +10,7 @@ export function initLauncherMotion() {
                 option.setAttribute('aria-pressed', String(button === option));
             }
             tray.classList.toggle('is-filtered', group !== 'all');
+            tray.dataset.filter = group;
             for (const card of tray.querySelectorAll('.tool-card')) {
                 card.hidden = group !== 'all' && card.dataset.group !== group;
             }
